@@ -1,0 +1,5 @@
+spring:
+  security:
+    user:
+      name: eureka
+      password: "<EUREKA_PASSWORD>"

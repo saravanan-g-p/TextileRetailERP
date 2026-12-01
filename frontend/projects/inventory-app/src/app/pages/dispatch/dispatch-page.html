@@ -1,0 +1,51 @@
+<section class="tre-page">
+  @if (detail(); as d) {
+    <tre-page-header [title]="'Delivery challan ' + d.dispatch.dispatchNumber" [subtitle]="locations.label(d.order.fromLocationId) + ' to ' + locations.label(d.order.toLocationId)">
+      <a class="tre-btn no-print" [routerLink]="['/inventory/transfers/orders', d.order.id]">Transfer {{ d.order.transferNumber }}</a>
+      <button type="button" class="tre-btn no-print" (click)="print()">Print challan</button>
+    </tre-page-header>
+    <tre-error-banner [error]="error()" />
+    <div class="tre-card block">
+      <dl class="tre-kv">
+        <div><dt>Status</dt><dd><tre-status-badge [status]="d.dispatch.status" /></dd></div>
+        <div><dt>Sent</dt><dd>{{ d.dispatch.dispatchedBy }} · {{ d.dispatch.dispatchedAt | treDateTime }}</dd></div>
+        <div><dt>Vehicle / carrier</dt><dd>{{ d.dispatch.vehicleNo ?? '—' }} {{ d.dispatch.carrierName }}</dd></div>
+        <div><dt>Packages</dt><dd>{{ d.dispatch.packageCount ?? '—' }}</dd></div>
+        <div><dt>Value at cost</dt><dd>{{ d.dispatch.totalValue | inr }}</dd></div>
+        @if (d.receipt; as r) { <div><dt>Received</dt><dd>{{ r.receiptNumber }} · {{ r.receivedBy }} · {{ r.receivedAt | treDateTime }}</dd></div> }
+      </dl>
+      <p class="tre-subtle note">Stock transfer between branches of one GSTIN: a delivery challan, not a tax invoice (provisional: the challan format and e-way bill thresholds are on the CA review list).</p>
+    </div>
+
+    <div class="tre-card tre-card--flush block">
+      <table class="tre-table">
+        <thead><tr><th scope="col">Item</th><th scope="col">Roll</th><th scope="col" class="tre-num">Sent</th>
+          @if (canReceive()) { <th scope="col" class="tre-num">Good</th><th scope="col" class="tre-num">Damaged</th><th scope="col" class="tre-num">Excess</th><th scope="col" class="tre-num">Short</th> }
+          @else { <th scope="col" class="tre-num">Unit cost</th> }</tr></thead>
+        <tbody>
+          @for (r of drafts(); track r.line.id; let i = $index) {
+            <tr><td>{{ catalog.label(r.line.variantId) }}</td><td class="tre-mono">{{ r.line.rollBarcode ?? '' }}</td><td class="tre-num">{{ r.line.quantity | qty }}</td>
+              @if (canReceive()) {
+                <td class="tre-num"><input class="tre-input num" type="number" min="0" [max]="r.line.quantity" step="0.001" [name]="'g' + i" [(ngModel)]="r.good" aria-label="Good quantity"></td>
+                <td class="tre-num"><input class="tre-input num" type="number" min="0" step="0.001" [name]="'d' + i" [(ngModel)]="r.damaged" aria-label="Damaged quantity"></td>
+                <td class="tre-num"><input class="tre-input num" type="number" min="0" step="0.001" [name]="'e' + i" [(ngModel)]="r.excess" aria-label="Excess quantity"></td>
+                <td class="tre-num" [class.warn]="short(r) > 0">{{ short(r) | qty }}</td>
+              } @else { <td class="tre-num">{{ r.line.unitCost | inr }}</td> }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (canReceive()) {
+      <div class="tre-card tre-stack no-print">
+        <div class="tre-field"><label for="rm">Remarks</label><input id="rm" class="tre-input" name="rm" [(ngModel)]="remarks" maxlength="1000"></div>
+        <div class="tre-row"><span class="tre-spacer"></span>
+          <button type="button" class="tre-btn tre-btn--primary" [disabled]="busy() || !ready()" (click)="receive()">Confirm receipt</button></div>
+      </div>
+    }
+  } @else {
+    <tre-error-banner [error]="error()" />
+    @if (!error()) { <p class="tre-muted">Loading…</p> }
+  }
+</section>

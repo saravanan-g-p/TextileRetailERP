@@ -1,0 +1,98 @@
+# identity-service: safe defaults only. Secrets come from ${TRE_CONFIG_DIR}/identity-service.yml
+# or environment variables (deployment/configuration-templates/identity-service.example.yml).
+spring:
+  application:
+    name: identity-service
+  config:
+    import:
+      - optional:file:${TRE_CONFIG_DIR:C:/tre/config}/application-common.yml
+      - optional:file:${TRE_CONFIG_DIR:C:/tre/config}/identity-service.yml
+  datasource:
+    url: jdbc:mysql://${TRE_DB_HOST:localhost}:${TRE_DB_PORT:3306}/tre_identity?preserveInstants=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&sslMode=${TRE_DB_SSL_MODE:PREFERRED}
+    username: ${TRE_IDENTITY_DB_APP_USER:tre_identity_app}
+    password: ${TRE_IDENTITY_DB_APP_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+  flyway:
+    # Migrations run as the DDL user; the application runs as the DML-only user (DEC-T12).
+    user: ${TRE_IDENTITY_DB_MIGRATOR_USER:tre_identity_migrator}
+    password: ${TRE_IDENTITY_DB_MIGRATOR_PASSWORD:}
+    validate-on-migrate: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema; entity mappings are covered by integration tests (DEC-T36).
+      ddl-auto: none
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: 9000
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        name: TRE_IDP_SESSION
+        http-only: true
+        same-site: lax
+      timeout: 30m
+
+tre:
+  security:
+    resource-server:
+      enabled: false   # identity defines its own filter chains
+  outbox:
+    relay:
+      enabled: false   # identity publishes no events in R1
+  identity:
+    issuer: ${TRE_ISSUER_URI:http://localhost:9000}
+    signing:
+      keystore-path: ${TRE_JWT_KEYSTORE:C:/tre/config/keys/jwt-signing.p12}
+      keystore-password: ${TRE_JWT_KEYSTORE_PASSWORD:}
+      key-alias: ${TRE_JWT_KEY_ALIAS:tre-jwt}
+      generate-if-missing: false
+    gateway-client:
+      client-id: tre-gateway
+      client-secret: ${TRE_GATEWAY_CLIENT_SECRET:}
+      redirect-uris:
+        - ${TRE_PUBLIC_URL:http://localhost:8080}/login/oauth2/code/tre
+      post-logout-redirect-uris:
+        - ${TRE_PUBLIC_URL:http://localhost:8080}/
+    bootstrap-admin:
+      username: admin
+      password: ${TRE_BOOTSTRAP_ADMIN_PASSWORD:}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${TRE_EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: false
+    instance-id: ${spring.application.name}:${server.port}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  health:
+    readiness-state:
+      enabled: true
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    root: INFO

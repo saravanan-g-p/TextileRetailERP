@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    password: "<INVENTORY_DB_APP_PASSWORD>"
+  flyway:
+    password: "<INVENTORY_DB_MIGRATOR_PASSWORD>"

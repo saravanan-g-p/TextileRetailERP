@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    password: "<SALES_DB_APP_PASSWORD>"
+  flyway:
+    password: "<SALES_DB_MIGRATOR_PASSWORD>"

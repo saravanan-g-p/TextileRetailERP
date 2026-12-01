@@ -1,0 +1,230 @@
+<section class="tre-page tre-density-pos pos">
+  <pos-terminal-picker />
+
+  @if (!ready()) {
+    <div class="tre-alert tre-alert--info tre-no-print">
+      @if (!ctx.terminalId()) {
+        Choose this counter's terminal to start billing.
+      } @else if (!ctx.openShift()) {
+        Open a shift on this terminal before billing. <a routerLink="/pos/shift">Open shift</a>
+      } @else {
+        The open shift on this terminal belongs to another cashier. Billing is only on your own shift.
+      }
+    </div>
+  }
+
+  <div class="layout tre-no-print">
+    <div class="left tre-stack">
+      <form class="scanbar tre-card" (ngSubmit)="scan()">
+        <div class="tre-field grow">
+          <label for="scan">Scan barcode, roll label or SKU <span class="tre-kbd">F2</span></label>
+          <input #scanInput id="scan" name="scan" class="tre-input tre-input--xl" [(ngModel)]="scanCode" autocomplete="off"
+                 spellcheck="false" [disabled]="!ready()" placeholder="Scan or type, then Enter">
+        </div>
+        <div class="tre-field qty">
+          <label for="qty">Qty / metres</label>
+          <input id="qty" name="qty" class="tre-input tre-input--xl" type="number" min="0.001" step="0.001" [(ngModel)]="scanQty" [disabled]="!ready()">
+        </div>
+        <button type="submit" class="tre-btn tre-btn--primary tre-btn--lg" [disabled]="!ready() || busy() || !scanCode.trim()">Add</button>
+      </form>
+
+      <tre-error-banner [error]="error()" />
+
+      <div class="tre-card tre-card--flush">
+        <div class="tre-table-wrap lines">
+          <table class="tre-table">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Item</th>
+                <th scope="col" class="tre-num">Qty</th>
+                <th scope="col" class="tre-num">Price</th>
+                <th scope="col" class="tre-num">Disc %</th>
+                <th scope="col" class="tre-num">Amount</th>
+                <th scope="col"><span class="tre-sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of lines(); track l.lineUuid) {
+                <tr>
+                  <td class="tre-subtle">{{ l.lineNo }}</td>
+                  <td>
+                    <div class="item">{{ l.description }}</div>
+                    <div class="tre-subtle tre-mono">{{ l.skuCode }}@if (l.rollBarcode) { · roll {{ l.rollBarcode }} }@if (l.remnant) { · remnant }</div>
+                  </td>
+                  <td class="tre-num">
+                    <input class="tre-input cell" type="number" [value]="l.quantity" min="0.001" step="0.001"
+                           [attr.aria-label]="'Quantity of ' + l.skuCode" (change)="changeQty(l, $any($event.target).value)">
+                    <div class="tre-subtle">{{ l.uomCode }}</div>
+                  </td>
+                  <td class="tre-num">{{ l.unitPrice | inr }}</td>
+                  <td class="tre-num">
+                    <input class="tre-input cell" type="number" [value]="l.lineDiscountPct" min="0" max="100" step="0.5"
+                           [attr.aria-label]="'Discount percent of ' + l.skuCode" (change)="lineDiscount(l, $any($event.target).value)">
+                    @if (l.discountApproved) {
+                      <div class="tre-subtle">approved</div>
+                    }
+                  </td>
+                  <td class="tre-num">
+                    <strong>{{ l.netAmount | inr }}</strong>
+                    @if (l.lineDiscountAmount + l.billDiscountShare > 0) {
+                      <div class="tre-subtle">of {{ l.grossAmount | inr }}</div>
+                    }
+                  </td>
+                  <td>
+                    <button type="button" class="tre-btn tre-btn--ghost tre-btn--sm" (click)="remove(l)" [attr.aria-label]="'Remove ' + l.skuCode">Remove</button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="empty">No items yet. Scan the first item.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <aside class="right tre-stack">
+      <div class="tre-card">
+        <div class="tre-row">
+          <div class="tre-card__title">Customer</div>
+          <span class="tre-spacer"></span>
+          <button type="button" class="tre-btn tre-btn--sm" (click)="customerPanel.set(!customerPanel())" [disabled]="!ready()">
+            {{ view()?.customer ? 'Change' : 'Add' }}
+          </button>
+        </div>
+        @if (view()?.customer; as c) {
+          <div class="cust">
+            <strong>{{ c.legalName || c.name || 'Customer' }}</strong>
+            <div class="tre-subtle">{{ c.gstin ? 'GSTIN ' + c.gstin + ' · B2B invoice' : c.mobile }}</div>
+            <button type="button" class="tre-btn tre-btn--ghost tre-btn--sm" (click)="attach(null)">Remove</button>
+          </div>
+        } @else {
+          <div class="tre-subtle">Walk-in customer (B2C)</div>
+        }
+        @if (customerPanel()) {
+          <form class="tre-stack custform" (ngSubmit)="findCustomer()">
+            <div class="tre-field">
+              <label for="cq">Mobile number or GSTIN</label>
+              <input id="cq" name="cq" class="tre-input" [(ngModel)]="customerQuery" autocomplete="off">
+            </div>
+            <button type="submit" class="tre-btn">Find</button>
+            @if (customerHits(); as hits) {
+              @for (c of hits; track c.id) {
+                <button type="button" class="tre-btn hit" (click)="attach(c)">{{ c.legalName || c.name || c.mobile }} <span class="tre-subtle">{{ c.gstin || c.mobile }}</span></button>
+              } @empty {
+                <div class="tre-subtle">No customer with this number.</div>
+                <div class="tre-field">
+                  <label for="cn">Name (optional)</label>
+                  <input id="cn" name="cn" class="tre-input" [(ngModel)]="newCustomerName">
+                </div>
+                <button type="button" class="tre-btn tre-btn--primary" (click)="createCustomer()">Register and attach</button>
+              }
+            }
+          </form>
+        }
+      </div>
+
+      <div class="tre-card totals">
+        <div class="row"><span>Items</span><span>{{ lines().length }}</span></div>
+        <div class="row"><span>Gross</span><span>{{ totals()?.gross ?? 0 | inr }}</span></div>
+        <div class="row"><span>Line discounts</span><span>-{{ totals()?.lineDiscount ?? 0 | inr }}</span></div>
+        <form class="row billdisc" (ngSubmit)="applyBillDiscount()">
+          <label for="bd">Bill discount %</label>
+          <input id="bd" name="bd" class="tre-input cell" type="number" min="0" max="100" step="0.5" [(ngModel)]="billDiscount" [disabled]="!view()">
+          <button type="submit" class="tre-btn tre-btn--sm" [disabled]="!view()">Apply</button>
+          <span>-{{ totals()?.billDiscount ?? 0 | inr }}</span>
+        </form>
+        <div class="row"><span>Round off</span><span>{{ totals()?.roundOff ?? 0 | inr }}</span></div>
+        <div class="row net"><span>To pay</span><span>₹ {{ totals()?.net ?? 0 | inr }}</span></div>
+        <div class="tre-subtle">
+          Prices include GST.
+          @if (view()?.cashierDiscountLimitPct != null) {
+            Your discount limit: {{ view()?.cashierDiscountLimitPct }}%.
+          }
+        </div>
+        <button type="button" class="tre-btn tre-btn--primary tre-btn--lg pay" (click)="openPay()" [disabled]="!ready() || lines().length === 0">
+          Pay <span class="tre-kbd">F8</span>
+        </button>
+        <div class="tre-row">
+          <label class="tre-sr-only" for="abandon">Cancel bill</label>
+          <select #ab id="abandon" class="tre-select" [disabled]="!view()">
+            <option value="CUSTOMER_LEFT">Customer left</option>
+            <option value="CANCELLED_BY_CASHIER">Cancelled by cashier</option>
+            <option value="PRICE_DISPUTE">Price dispute</option>
+            <option value="OTHER">Other</option>
+          </select>
+          <button type="button" class="tre-btn tre-btn--danger" [disabled]="!view()" (click)="abandon(ab.value)">Cancel bill</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  @if (payPanel()) {
+    <div class="tre-dialog-backdrop">
+      <form class="tre-dialog paydlg" role="dialog" aria-modal="true" aria-labelledby="pay-title" (ngSubmit)="pay()">
+        <div class="tre-dialog__title" id="pay-title">Payment · ₹ {{ totals()?.net ?? 0 | inr }}</div>
+        <div class="tre-stack">
+          @for (t of tenders; track $index; let i = $index) {
+            <div class="tender">
+              <select class="tre-select" [name]="'m' + i" [(ngModel)]="t.methodCode" aria-label="Payment method">
+                <option value="CASH">Cash</option>
+                <option value="CARD">Card</option>
+                <option value="UPI">UPI</option>
+                <option value="CREDIT_NOTE">Credit note</option>
+              </select>
+              <input class="tre-input" type="number" min="0.01" step="0.01" [name]="'a' + i" [(ngModel)]="t.amount" aria-label="Amount">
+              @if (needsRef(t)) {
+                <input class="tre-input" [name]="'r' + i" [(ngModel)]="t.referenceNo" autocomplete="off"
+                       [placeholder]="t.methodCode === 'CREDIT_NOTE' ? 'Credit note number' : t.methodCode === 'UPI' ? 'UTR / RRN' : 'Approval code'"
+                       [attr.aria-label]="'Reference for ' + t.methodCode">
+              } @else {
+                <span></span>
+              }
+              <button type="button" class="tre-btn tre-btn--ghost tre-btn--sm" (click)="removeTender(i)" [disabled]="tenders.length === 1">Remove</button>
+            </div>
+          }
+          <button type="button" class="tre-btn tre-btn--sm add" (click)="addTender()">Split payment</button>
+          <div class="row"><span>Still to pay</span><strong [class.bad]="remaining() !== 0">{{ remaining() | inr }}</strong></div>
+          @if (cashPart() > 0) {
+            <div class="tre-field">
+              <label for="cr">Cash received (for change)</label>
+              <input id="cr" name="cr" class="tre-input" type="number" min="0" step="1" [(ngModel)]="cashReceived">
+            </div>
+            @if (change() !== null) {
+              <div class="row change"><span>Change to give</span><strong [class.bad]="(change() ?? 0) < 0">₹ {{ change() | inr }}</strong></div>
+            }
+          }
+          <tre-error-banner [error]="error()" />
+        </div>
+        <div class="tre-dialog__actions">
+          <button type="button" class="tre-btn" (click)="payPanel.set(false)">Back <span class="tre-kbd">Esc</span></button>
+          <button type="submit" class="tre-btn tre-btn--primary tre-btn--lg" [disabled]="!canPay() || busy()">{{ busy() ? 'Posting…' : 'Complete sale' }}</button>
+        </div>
+      </form>
+    </div>
+  }
+
+  @if (need(); as n) {
+    <pos-override-dialog [need]="n" (approved)="onOverride($event)" (cancelled)="cancelOverride()" />
+  }
+
+  @if (done(); as d) {
+    <div class="done">
+      <div class="tre-card tre-no-print donecard">
+        <div class="tre-alert tre-alert--success">
+          Invoice <strong class="tre-mono">{{ d.invoice.invoiceNumber }}</strong> posted · ₹ {{ d.invoice.netTotal | inr }}
+          @if (d.changeDue !== null && d.changeDue > 0) { · <strong>change ₹ {{ d.changeDue | inr }}</strong> }
+        </div>
+        @for (w of d.warnings; track $index) {
+          <div class="tre-alert tre-alert--warning">{{ w }}</div>
+        }
+        <div class="tre-row">
+          <button type="button" class="tre-btn tre-btn--primary" (click)="print()">Print receipt</button>
+          <button type="button" class="tre-btn" (click)="done.set(null)">Close</button>
+        </div>
+      </div>
+      <pos-receipt [detail]="d" />
+    </div>
+  }
+</section>

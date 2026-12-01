@@ -1,0 +1,4 @@
+.head { display: flex; align-items: flex-end; gap: var(--tre-space-4); flex-wrap: wrap; margin-bottom: var(--tre-space-5); }
+.text { flex: 1; min-width: 240px; }
+.text p { margin: var(--tre-space-1) 0 0; }
+.actions { display: flex; gap: var(--tre-space-2); flex-wrap: wrap; }

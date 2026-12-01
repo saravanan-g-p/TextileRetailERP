@@ -1,0 +1,5 @@
+# Production profile: structured logs; Swagger stays off (inherits the base settings).
+logging:
+  structured:
+    format:
+      console: ecs

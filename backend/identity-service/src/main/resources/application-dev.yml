@@ -1,0 +1,10 @@
+# Development profile: readable logs, temporary signing key if no keystore, Swagger on.
+tre:
+  identity:
+    signing:
+      generate-if-missing: true
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

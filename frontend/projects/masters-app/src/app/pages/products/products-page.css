@@ -1,0 +1,17 @@
+.block { margin-bottom: var(--tre-space-4); }
+.filters { margin-bottom: var(--tre-space-3); }
+.filters .tre-input { max-width: 320px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 480px); gap: var(--tre-space-4); align-items: start; }
+.pager { padding: var(--tre-space-3); justify-content: flex-end; }
+.check { gap: var(--tre-space-2); align-self: end; padding-bottom: var(--tre-space-2); }
+.gen { border: 1px solid var(--tre-border); border-radius: var(--tre-radius); padding: var(--tre-space-3); }
+.gen legend { font-weight: 600; padding: 0 var(--tre-space-1); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--tre-space-2); }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--tre-border); background: var(--tre-surface);
+  border-radius: 999px; padding: 4px 12px; font: inherit; cursor: pointer;
+}
+.chip.on { border-color: var(--tre-primary); background: var(--tre-primary-soft); color: var(--tre-primary); }
+.chip:focus-visible { outline: 2px solid var(--tre-primary); outline-offset: 2px; }
+.sw { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--tre-border); }
+@media (max-width: 1100px) { .split { grid-template-columns: 1fr; } }

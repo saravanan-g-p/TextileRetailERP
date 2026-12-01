@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    password: "<PURCHASE_DB_APP_PASSWORD>"
+  flyway:
+    password: "<PURCHASE_DB_MIGRATOR_PASSWORD>"
+tre:
+  purchase:
+    # AES-256-GCM key for vendor bank account numbers: 32 random bytes, Base64.
+    # Generate with: powershell -File scripts\windows\new-secret.ps1 -Bytes 32
+    # Losing this key makes stored account numbers unreadable; back it up with the database backups, separately.
+    bank-account-key: "<BASE64_32_BYTE_KEY>"

@@ -1,0 +1,74 @@
+<section class="tre-page">
+  <tre-page-header title="Users" subtitle="Accounts, roles and the locations they apply to">
+    <button type="button" class="tre-btn tre-btn--primary" (click)="creating.set(!creating())">New user</button>
+  </tre-page-header>
+  <tre-error-banner [error]="error()" />
+
+  @if (creating()) {
+    <form class="tre-card tre-stack create" [formGroup]="form" (ngSubmit)="create()">
+      <div class="tre-card__title">New user</div>
+      <div class="tre-grid-3">
+        <div class="tre-field"><label for="un">User name</label><input id="un" class="tre-input" formControlName="username" autocomplete="off">
+          <span class="tre-hint">lower-case letters, digits, dot, dash</span></div>
+        <div class="tre-field"><label for="dn">Display name</label><input id="dn" class="tre-input" formControlName="displayName"></div>
+        <div class="tre-field"><label for="em">Email</label><input id="em" class="tre-input" type="email" formControlName="email"></div>
+        <div class="tre-field"><label for="mo">Mobile</label><input id="mo" class="tre-input" formControlName="mobile"></div>
+        <div class="tre-field"><label for="rl">Role</label>
+          <select id="rl" class="tre-select" formControlName="roleCode">
+            <option value="">Choose…</option>
+            @for (r of roles(); track r.code) { <option [value]="r.code">{{ r.name }}</option> }
+          </select></div>
+        <div class="tre-field"><label for="lc">Location</label>
+          <select id="lc" class="tre-select" formControlName="locationId">
+            <option [ngValue]="null">{{ roleNeedsLocation() ? 'Choose…' : 'All locations' }}</option>
+            @for (l of locations.all(); track l.id) { <option [ngValue]="l.id">{{ l.code }} · {{ l.name }}</option> }
+          </select></div>
+        <div class="tre-field"><label for="tp">Temporary password</label><input id="tp" class="tre-input" type="password" formControlName="temporaryPassword" autocomplete="new-password">
+          <span class="tre-hint">at least 12 characters; changed at first sign-in</span></div>
+      </div>
+      <div class="tre-row"><button type="submit" class="tre-btn tre-btn--primary">Create</button><button type="button" class="tre-btn" (click)="creating.set(false)">Cancel</button></div>
+    </form>
+  }
+
+  <form class="tre-row search" (ngSubmit)="load(0)">
+    <input class="tre-input" name="q" [(ngModel)]="q" placeholder="Search name or user name" aria-label="Search users">
+    <button type="submit" class="tre-btn">Search</button>
+  </form>
+
+  <div class="split">
+    <div class="tre-card tre-card--flush">
+      <table class="tre-table">
+        <thead><tr><th scope="col">User</th><th scope="col">Roles</th><th scope="col">Status</th><th scope="col">Last sign-in</th></tr></thead>
+        <tbody>
+          @for (u of page()?.content ?? []; track u.id) {
+            <tr class="is-clickable" [class.is-selected]="selected()?.id === u.id" (click)="selected.set(u)" tabindex="0" (keydown.enter)="selected.set(u)">
+              <td><div>{{ u.displayName }}</div><div class="tre-subtle tre-mono">{{ u.username }}</div></td>
+              <td>@for (s of u.roleScopes; track s.id) { <div>{{ s.roleName }} <span class="tre-subtle">{{ s.locationId ? locations.label(s.locationId) : 'all locations' }}</span></div> }</td>
+              <td><tre-status-badge [status]="u.locked ? 'LOCKED' : u.status" /></td>
+              <td>{{ u.lastLoginAt | treDateTime }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (selected(); as u) {
+      <aside class="tre-card tre-stack">
+        <div class="tre-card__title">{{ u.displayName }}</div>
+        <dl class="tre-kv">
+          <div><dt>User name</dt><dd class="tre-mono">{{ u.username }}</dd></div>
+          <div><dt>Email</dt><dd>{{ u.email || '—' }}</dd></div>
+          <div><dt>Mobile</dt><dd>{{ u.mobileMasked || '—' }}</dd></div>
+          <div><dt>Must change password</dt><dd>{{ u.mustChangePassword ? 'Yes' : 'No' }}</dd></div>
+        </dl>
+        @if (u.locked) {
+          <button type="button" class="tre-btn" (click)="unlock(u)">Unlock account</button>
+        }
+        <div class="tre-field">
+          <label for="rp">New temporary password</label>
+          <input id="rp" class="tre-input" type="password" name="rp" [(ngModel)]="resetPassword" autocomplete="new-password">
+        </div>
+        <button type="button" class="tre-btn" [disabled]="resetPassword.length < 12" (click)="reset(u)">Reset password</button>
+      </aside>
+    }
+  </div>
+</section>

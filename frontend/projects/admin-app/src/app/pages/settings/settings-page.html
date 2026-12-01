@@ -1,0 +1,44 @@
+<section class="tre-page">
+  <tre-page-header title="Settings" subtitle="Business rules that can change without a release" />
+  <tre-error-banner [error]="error()" />
+  <input class="tre-input filter" [ngModel]="filter()" (ngModelChange)="filter.set($event)" placeholder="Filter by key or description" aria-label="Filter settings">
+  <div class="split">
+    <div class="tre-card tre-card--flush">
+      <table class="tre-table">
+        <thead><tr><th scope="col">Key</th><th scope="col">Rule</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead>
+        <tbody>
+          @for (d of shown(); track d.settingKey) {
+            <tr class="is-clickable" [class.is-selected]="selected()?.settingKey === d.settingKey" (click)="pick(d)" tabindex="0" (keydown.enter)="pick(d)">
+              <td class="tre-mono">{{ d.settingKey }}@if (d.provisional) { <span class="tre-badge tre-badge--pending">provisional</span> }</td>
+              <td>{{ d.businessRuleId }}</td>
+              <td class="tre-mono">{{ show(d.defaultValue) }}</td>
+              <td>{{ d.description }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (selected(); as d) {
+      <aside class="tre-card tre-stack">
+        <div class="tre-card__title tre-mono">{{ d.settingKey }}</div>
+        <p class="tre-muted">{{ d.description }}</p>
+        <dl class="tre-kv">
+          <div><dt>Type</dt><dd>{{ d.dataType }}</dd></div>
+          <div><dt>Scopes</dt><dd>{{ d.allowedScopes.join(', ') }}</dd></div>
+          <div><dt>Owner</dt><dd>{{ d.owningService }}</dd></div>
+          <div><dt>Needs approval</dt><dd>{{ d.requiresApproval ? 'Yes' : 'No' }}</dd></div>
+        </dl>
+        <h3>Values</h3>
+        @for (v of values(); track v.id) {
+          <div class="val">
+            <div class="tre-row"><span class="tre-mono">{{ show(v.value) }}</span><span class="tre-spacer"></span><tre-status-badge [status]="v.status" /></div>
+            <div class="tre-subtle">{{ v.scopeType }}{{ v.scopeRef ? ' ' + v.scopeRef : '' }} · from {{ v.effectiveFrom | treDate }}{{ v.effectiveTo ? ' to ' + (v.effectiveTo | treDate) : '' }}</div>
+            @if (v.changeReason) { <div class="tre-subtle">{{ v.changeReason }}</div> }
+          </div>
+        } @empty {
+          <div class="tre-subtle">Only the default applies.</div>
+        }
+      </aside>
+    }
+  </div>
+</section>

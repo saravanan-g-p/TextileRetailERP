@@ -1,0 +1,9 @@
+# Read by every TRE service. Copy to %TRE_CONFIG_DIR%\application-common.yml and replace the <...> values.
+eureka:
+  client:
+    service-url:
+      # The user and password must match service-discovery.yml.
+      defaultZone: http://eureka:<EUREKA_PASSWORD>@localhost:8761/eureka/
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092      # e.g. kafka-vm:9092 when Kafka runs on its own Linux VM

@@ -1,0 +1,29 @@
+<div class="strip tre-no-print">
+  <label class="tre-row">
+    <span class="tre-label">Terminal</span>
+    <select class="tre-select" [value]="ctx.terminalId() ?? ''" (change)="choose($any($event.target).value)">
+      <option value="">Choose…</option>
+      @for (t of ctx.terminals(); track t.id) {
+        <option [value]="t.id" [selected]="t.id === ctx.terminalId()">{{ t.code }} · {{ t.name }}</option>
+      }
+    </select>
+  </label>
+  @if (ctx.terminals().length === 0 && !ctx.loading()) {
+    <span class="tre-subtle">No terminal is registered at this location. An administrator registers terminals.</span>
+  }
+  <span class="tre-spacer"></span>
+  @if (ctx.openShift(); as s) {
+    <span class="tre-row">
+      <tre-status-badge [status]="'OPEN'" />
+      <span class="tre-mono">{{ s.shift.shiftNumber }}</span>
+      @if (!ctx.myShift()) {
+        <span class="tre-badge tre-badge--pending">another cashier's shift</span>
+      }
+    </span>
+  } @else if (ctx.terminalId()) {
+    <span class="tre-row">
+      <span class="tre-badge tre-badge--draft">no open shift</span>
+      <a routerLink="/pos/shift" class="tre-btn tre-btn--sm tre-btn--primary">Open shift</a>
+    </span>
+  }
+</div>

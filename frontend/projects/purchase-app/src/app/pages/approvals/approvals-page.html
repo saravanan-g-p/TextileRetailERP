@@ -1,0 +1,21 @@
+<section class="tre-page">
+  <tre-page-header title="Approvals" subtitle="Purchase orders waiting for a decision" />
+  <tre-error-banner [error]="error()" />
+  <div class="tre-card tre-card--flush">
+    <table class="tre-table">
+      <thead><tr><th scope="col">PO</th><th scope="col">Vendor</th><th scope="col" class="tre-num">Amount</th><th scope="col">Band</th><th scope="col">Requested</th><th scope="col">You can approve</th></tr></thead>
+      <tbody>
+        @for (i of items() ?? []; track i.approvalId) {
+          <tr class="is-clickable" tabindex="0" (click)="open(i)" (keydown.enter)="open(i)">
+            <td class="tre-mono">{{ i.poNumber ?? '#' + i.purchaseOrderId }}</td><td>{{ i.vendorName }}</td><td class="tre-num">{{ i.amount | inr }}</td>
+            <td>{{ i.ruleCode }} <span class="tre-subtle">{{ i.requiredRole }}</span></td>
+            <td>{{ i.requestedBy }} <span class="tre-subtle">{{ i.requestedAt | treDateTime }}</span></td>
+            <td>@if (i.canApprove) { <span class="tre-badge tre-badge--done">yes</span> } @else { <span class="tre-badge tre-badge--draft">higher band</span> }</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="tre-muted">{{ items() === null ? 'Loading…' : 'Nothing is waiting for approval.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

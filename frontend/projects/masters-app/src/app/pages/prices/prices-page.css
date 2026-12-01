@@ -1,0 +1,4 @@
+.block { margin-bottom: var(--tre-space-4); }
+.loc { max-width: 360px; }
+.history { margin-top: var(--tre-space-4); }
+.pad { padding: var(--tre-space-3) var(--tre-space-4) 0; }

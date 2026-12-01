@@ -1,0 +1,85 @@
+<section class="tre-page">
+  @if (detail(); as d) {
+    <tre-page-header [title]="'Goods receipt ' + d.grn.grnNumber" [subtitle]="d.vendorName + ' · order ' + d.poNumber">
+      <a class="tre-btn" [routerLink]="['/purchase/orders', d.grn.purchaseOrderId]">Order</a>
+      <button type="button" class="tre-btn" (click)="load()">Refresh</button>
+    </tre-page-header>
+    <tre-error-banner [error]="error()" />
+
+    @if (d.grn.stockStatus === 'PENDING') {
+      <div class="tre-alert tre-alert--info block" role="status">Inventory is posting this receipt. QC can start once stock is posted; refresh in a few seconds.</div>
+    }
+    @if (d.grn.stockStatus === 'FAILED') {
+      <div class="tre-alert tre-alert--danger block" role="alert">Inventory refused this receipt: {{ d.grn.stockError }}
+        <button type="button" class="tre-btn tre-btn--sm" (click)="resend()">Send again after fixing</button></div>
+    }
+
+    <div class="tre-card block">
+      <dl class="tre-kv">
+        <div><dt>Received</dt><dd>{{ d.grn.receivedDate | treDate }} at {{ locations.label(d.grn.locationId) }}</dd></div>
+        <div><dt>Posted</dt><dd>{{ d.grn.postedAt | treDateTime }} by {{ d.grn.postedBy }}</dd></div>
+        <div><dt>Vendor challan</dt><dd>{{ d.grn.vendorChallanNo ?? '—' }} {{ d.grn.vendorChallanDate | treDate }}</dd></div>
+        <div><dt>Vendor invoice</dt><dd>{{ d.grn.vendorInvoiceNo ?? '—' }}</dd></div>
+        <div><dt>Stock</dt><dd><tre-status-badge [status]="d.grn.stockStatus" /></dd></div>
+        <div><dt>QC</dt><dd><tre-status-badge [status]="d.grn.qcStatus" /></dd></div>
+      </dl>
+    </div>
+
+    <div class="tre-card tre-card--flush block">
+      <table class="tre-table">
+        <thead><tr><th scope="col">#</th><th scope="col">Item</th><th scope="col" class="tre-num">Received</th><th scope="col" class="tre-num">Accepted</th><th scope="col" class="tre-num">Rejected</th><th scope="col" class="tre-num">Unit cost</th><th scope="col">Went to</th></tr></thead>
+        <tbody>
+          @for (l of d.lines; track l.id) {
+            <tr>
+              <td>{{ l.lineNo }}</td>
+              <td>{{ catalog.label(l.variantId) }}
+                @if (rollsOf(l).length) { <div class="tre-subtle">@for (r of rollsOf(l); track r.id) { <span class="tre-mono roll">{{ r.rollBarcode }} ({{ r.measuredLength | qty }} m)</span> }</div> }</td>
+              <td class="tre-num">{{ l.receivedStockQty | qty }} {{ l.stockUomCode }}</td>
+              <td class="tre-num">{{ l.acceptedStockQty | qty }}</td><td class="tre-num">{{ l.rejectedStockQty | qty }}</td>
+              <td class="tre-num">{{ l.unitCost | inr }}</td><td>{{ l.targetZone.replace('_', ' ').toLowerCase() }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (qcOpen()) {
+      <div class="tre-card tre-stack">
+        <div class="tre-card__title">Quality inspection</div>
+        <table class="tre-table">
+          <thead><tr><th scope="col">Item / roll</th><th scope="col" class="tre-num">Inspected</th><th scope="col">Accepted</th><th scope="col" class="tre-num">Rejected</th><th scope="col">Reject reason</th></tr></thead>
+          <tbody>
+            @for (r of qcRows(); track $index; let i = $index) {
+              <tr>
+                <td>{{ catalog.label(r.line.variantId) }} @if (r.roll) { <span class="tre-mono">{{ r.roll.rollBarcode }}</span> }</td>
+                <td class="tre-num">{{ r.inspected | qty }}</td>
+                <td>
+                  @if (r.roll) {
+                    <div class="tre-row" role="group" [attr.aria-label]="'Decision for ' + r.roll.rollBarcode">
+                      <button type="button" class="tre-btn tre-btn--sm" [class.tre-btn--primary]="r.accepted === r.inspected" (click)="setRoll(r, true)">Accept</button>
+                      <button type="button" class="tre-btn tre-btn--sm" [class.tre-btn--danger]="r.rejected === r.inspected" (click)="setRoll(r, false)">Reject</button>
+                    </div>
+                  } @else {
+                    <input class="tre-input num" type="number" min="0" [max]="r.inspected" step="1" [name]="'a' + i" [(ngModel)]="r.accepted" (ngModelChange)="acceptedChanged(r)" aria-label="Accepted quantity">
+                  }
+                </td>
+                <td class="tre-num">{{ r.rejected | qty }}</td>
+                <td>@if ((r.rejected ?? 0) > 0) {
+                  <select class="tre-select" [name]="'r' + i" [(ngModel)]="r.reason" aria-label="Reject reason">
+                    <option value="">Choose…</option>
+                    @for (c of rejectReasons(); track c.code) { <option [value]="c.code">{{ c.description }}</option> }
+                  </select> }</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="tre-field"><label for="qr">Remarks</label><input id="qr" class="tre-input" name="qr" [(ngModel)]="qcRemarks" maxlength="1000"></div>
+        <div class="tre-row"><span class="tre-spacer"></span>
+          <button type="button" class="tre-btn tre-btn--primary" [disabled]="busy() || !qcValid()" (click)="postQc()">Post QC</button></div>
+      </div>
+    }
+  } @else {
+    <tre-error-banner [error]="error()" />
+    @if (!error()) { <p class="tre-muted">Loading…</p> }
+  }
+</section>

@@ -1,0 +1,6 @@
+.block { margin-bottom: var(--tre-space-4); }
+.split { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); gap: var(--tre-space-4); align-items: start; }
+.h2 { font-size: var(--tre-text-lg); margin: 0; }
+.pad { padding: var(--tre-space-3) var(--tre-space-4); }
+.slabs .tre-input { min-width: 90px; }
+@media (max-width: 1000px) { .split { grid-template-columns: 1fr; } }

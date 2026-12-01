@@ -1,0 +1,82 @@
+<section class="tre-page">
+  @if (detail(); as d) {
+    <div class="tre-no-print">
+      <tre-page-header [title]="d.invoice.invoiceNumber" [subtitle]="d.invoice.invoiceType + ' · ' + (d.invoice.supplyType === 'INTRA_STATE' ? 'CGST + SGST' : 'IGST')">
+        <a routerLink="/pos/invoices" class="tre-btn">Back</a>
+        <button type="button" class="tre-btn tre-btn--primary" (click)="print()">Print receipt</button>
+      </tre-page-header>
+      <div class="tre-row badges">
+        <tre-status-badge [status]="d.invoice.status" />
+        <tre-status-badge [status]="d.invoice.stockStatus" />
+      </div>
+      <tre-error-banner [error]="error()" />
+      <div class="grid">
+        <div class="tre-card tre-card--flush">
+          <div class="tre-table-wrap">
+            <table class="tre-table">
+              <thead><tr>
+                <th scope="col">Item</th><th scope="col">HSN</th><th scope="col" class="tre-num">Qty</th><th scope="col" class="tre-num">Price</th>
+                <th scope="col" class="tre-num">Discount</th><th scope="col" class="tre-num">Taxable</th><th scope="col" class="tre-num">GST</th>
+                <th scope="col" class="tre-num">Amount</th><th scope="col" class="tre-num">Returned</th>
+              </tr></thead>
+              <tbody>
+                @for (l of d.lines; track l.id) {
+                  <tr>
+                    <td><div>{{ l.description }}</div><div class="tre-subtle tre-mono">{{ l.skuCode }}</div></td>
+                    <td class="tre-mono">{{ l.hsnCode }}</td>
+                    <td class="tre-num">{{ l.quantity | qty }} {{ l.uomCode }}</td>
+                    <td class="tre-num">{{ l.unitPrice | inr }}</td>
+                    <td class="tre-num">{{ l.lineDiscountAmount + l.billDiscountShare | inr }}</td>
+                    <td class="tre-num">{{ l.taxableValue | inr }}</td>
+                    <td class="tre-num">{{ l.gstRate }}% · {{ l.cgstAmount + l.sgstAmount + l.igstAmount + l.cessAmount | inr }}</td>
+                    <td class="tre-num"><strong>{{ l.netAmount | inr }}</strong></td>
+                    <td class="tre-num">{{ l.returnedQty | qty }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="tre-stack">
+          <div class="tre-card">
+            <div class="tre-card__title">Totals</div>
+            <div class="row"><span>Taxable</span><span>{{ d.invoice.taxableTotal | inr }}</span></div>
+            <div class="row"><span>CGST</span><span>{{ d.invoice.cgstTotal | inr }}</span></div>
+            <div class="row"><span>SGST</span><span>{{ d.invoice.sgstTotal | inr }}</span></div>
+            <div class="row"><span>IGST</span><span>{{ d.invoice.igstTotal | inr }}</span></div>
+            <div class="row"><span>Round off</span><span>{{ d.invoice.roundOff | inr }}</span></div>
+            <div class="row net"><span>Total</span><span>₹ {{ d.invoice.netTotal | inr }}</span></div>
+          </div>
+          <div class="tre-card">
+            <div class="tre-card__title">Payments</div>
+            @for (t of d.tenders; track t.id) {
+              <div class="row"><span>{{ t.methodName }} <span class="tre-subtle">{{ t.referenceNo }}</span></span><span>{{ t.amount | inr }}</span></div>
+            }
+          </div>
+          @if (d.invoice.status === 'POSTED') {
+            <div class="tre-card" *treIfPermission="'POS_BILL'">
+              <div class="tre-card__title">Void this invoice</div>
+              <p class="tre-subtle">Only today's invoices, while the shift is open, with a supervisor's approval. Otherwise take a return.</p>
+              <div class="tre-row">
+                <select class="tre-select" [(ngModel)]="voidReason" aria-label="Void reason">
+                  @for (r of voidReasons(); track r.code) {
+                    <option [value]="r.code">{{ r.description }}</option>
+                  }
+                </select>
+                <button type="button" class="tre-btn tre-btn--danger" (click)="voidInvoice()" [disabled]="voiding() || !voidReason">Void</button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+    <div class="print-only">
+      <pos-receipt [detail]="d" />
+    </div>
+  } @else {
+    <tre-error-banner [error]="error()" />
+  }
+  @if (need(); as n) {
+    <pos-override-dialog [need]="n" (approved)="onOverride($event)" (cancelled)="need.set(null)" />
+  }
+</section>

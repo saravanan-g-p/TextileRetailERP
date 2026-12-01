@@ -1,0 +1,41 @@
+<div class="tre-card tre-card--flush">
+  <div class="tre-table-wrap">
+    <table class="tre-table">
+      <thead>
+        <tr>
+          @for (c of columns(); track c.key + c.label) {
+            <th scope="col" [class.tre-num]="numeric(c)">{{ c.label }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track $index) {
+          <tr [class.is-clickable]="clickable()" (click)="clickable() && rowClick.emit(row)"
+              [attr.tabindex]="clickable() ? 0 : null" (keydown.enter)="clickable() && rowClick.emit(row)">
+            @for (c of columns(); track c.key + c.label) {
+              <td [class.tre-num]="numeric(c)" [class.tre-mono]="c.type === 'mono'">
+                @if (c.type === 'status') {
+                  <tre-status-badge [status]="status(row, c)" />
+                } @else {
+                  {{ text(row, c) }}
+                }
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr>
+            <td class="empty" [attr.colspan]="columns().length">{{ loading() ? 'Loading…' : emptyText() }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (hasPaging()) {
+    <nav class="pager" aria-label="Pages">
+      <span class="tre-subtle">{{ totalElements() }} rows · page {{ (page() ?? 0) + 1 }} of {{ totalPages() }}</span>
+      <span class="tre-spacer"></span>
+      <button type="button" class="tre-btn tre-btn--sm" [disabled]="(page() ?? 0) === 0" (click)="pageChange.emit((page() ?? 0) - 1)">Previous</button>
+      <button type="button" class="tre-btn tre-btn--sm" [disabled]="(page() ?? 0) + 1 >= (totalPages() ?? 0)" (click)="pageChange.emit((page() ?? 0) + 1)">Next</button>
+    </nav>
+  }
+</div>

@@ -1,0 +1,73 @@
+<section class="tre-page">
+  @if (detail(); as d) {
+    <tre-page-header [title]="'Transfer ' + d.order.transferNumber" [subtitle]="locations.label(d.order.fromLocationId) + ' to ' + locations.label(d.order.toLocationId)">
+      <a class="tre-btn" routerLink="/inventory/transfers">All transfers</a>
+    </tre-page-header>
+    <tre-error-banner [error]="error()" />
+    <div class="tre-card block">
+      <dl class="tre-kv">
+        <div><dt>Status</dt><dd><tre-status-badge [status]="d.order.status" /></dd></div>
+        <div><dt>Approved</dt><dd>{{ d.order.approvedBy }} · {{ d.order.approvedAt | treDateTime }}</dd></div>
+        <div><dt>Expected arrival</dt><dd>{{ d.order.expectedArrivalDate | treDate }}</dd></div>
+      </dl>
+    </div>
+
+    <div class="tre-card tre-card--flush block">
+      <table class="tre-table">
+        <thead><tr><th scope="col">#</th><th scope="col">Item</th><th scope="col" class="tre-num">Ordered</th><th scope="col" class="tre-num">Dispatched</th><th scope="col" class="tre-num">Short-closed</th><th scope="col" class="tre-num">Open</th></tr></thead>
+        <tbody>
+          @for (l of d.lines; track l.id) {
+            <tr><td>{{ l.lineNo }}</td><td class="tre-mono">{{ l.skuCode }}{{ l.trackingType === 'ROLL' ? ' (rolls)' : '' }}</td>
+              <td class="tre-num">{{ l.orderedQty | qty }} {{ l.stockUomCode }}</td><td class="tre-num">{{ l.dispatchedQty | qty }}</td>
+              <td class="tre-num">{{ l.shortClosedQty | qty }}</td><td class="tre-num">{{ open(l) | qty }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (d.dispatches.length) {
+      <div class="tre-card tre-card--flush block">
+        <div class="tre-card__title pad">Dispatches</div>
+        <table class="tre-table">
+          <thead><tr><th scope="col">Challan</th><th scope="col">Sent</th><th scope="col">Vehicle</th><th scope="col" class="tre-num">Value</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            @for (x of d.dispatches; track x.id) {
+              <tr class="is-clickable" tabindex="0" [routerLink]="['/inventory/transfers/dispatches', x.id]">
+                <td class="tre-mono">{{ x.dispatchNumber }}</td><td>{{ x.dispatchedBy }} · {{ x.dispatchedAt | treDateTime }}</td>
+                <td>{{ x.vehicleNo }} {{ x.carrierName }}</td><td class="tre-num">{{ x.totalValue | inr }}</td><td><tre-status-badge [status]="x.status" /></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (canDispatch() && drafts().length) {
+      <div class="tre-card tre-stack">
+        <div class="tre-card__title">Dispatch</div>
+        @for (x of drafts(); track x.line.id) {
+          <div class="tre-row line">
+            <span class="tre-mono sku">{{ x.line.skuCode }}</span>
+            <span class="tre-muted">open {{ open(x.line) | qty }} {{ x.line.stockUomCode }}</span>
+            @if (isRoll(x)) {
+              <input class="tre-input tre-mono scan" [name]="'s' + x.line.id" [(ngModel)]="x.scan" (keydown.enter)="$event.preventDefault(); addRoll(x)" placeholder="Scan roll barcode" [attr.aria-label]="'Roll barcode for ' + x.line.skuCode">
+              <button type="button" class="tre-btn tre-btn--sm" (click)="addRoll(x)">Add roll</button>
+              @for (r of x.rolls; track r) { <span class="tre-badge tre-badge--pending">{{ r }} <button type="button" class="x" (click)="removeRoll(x, r)" [attr.aria-label]="'Remove ' + r">×</button></span> }
+            } @else {
+              <input class="tre-input num" type="number" min="0" [max]="open(x.line)" step="1" [name]="'q' + x.line.id" [(ngModel)]="x.quantity" [attr.aria-label]="'Quantity to send of ' + x.line.skuCode">
+            }
+          </div>
+        }
+        <div class="tre-grid-3">
+          <div class="tre-field"><label for="vn">Vehicle no.</label><input id="vn" class="tre-input" name="vn" [(ngModel)]="vehicleNo" maxlength="20"></div>
+          <div class="tre-field"><label for="cn">Carrier</label><input id="cn" class="tre-input" name="cn" [(ngModel)]="carrierName" maxlength="120"></div>
+          <div class="tre-field"><label for="pc">Packages</label><input id="pc" class="tre-input" type="number" min="0" name="pc" [(ngModel)]="packageCount"></div>
+        </div>
+        <div class="tre-row"><span class="tre-spacer"></span>
+          <button type="button" class="tre-btn tre-btn--primary" [disabled]="busy() || !ready()" (click)="dispatch()">Dispatch</button></div>
+      </div>
+    }
+  } @else {
+    <tre-error-banner [error]="error()" />
+    @if (!error()) { <p class="tre-muted">Loading…</p> }
+  }
+</section>

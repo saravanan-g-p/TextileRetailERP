@@ -1,0 +1,3 @@
+.picker { max-width: 520px; }
+.row { flex-wrap: nowrap; }
+.row .tre-input { flex: 1; }

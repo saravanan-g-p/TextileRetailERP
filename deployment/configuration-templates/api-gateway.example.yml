@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    password: "<GATEWAY_DB_APP_PASSWORD>"      # MySQL user tre_gateway_app (HTTP sessions)
+tre:
+  gateway:
+    oidc:
+      client-secret: "<GATEWAY_CLIENT_SECRET>"  # same value as tre.identity.gateway-client.client-secret
+# Public address users type in the browser; identity redirects back here after sign-in.
+# Set TRE_PUBLIC_URL (identity) and keep TRE_WEB_ORIGIN pointing at the static web host (default http://localhost:8090).

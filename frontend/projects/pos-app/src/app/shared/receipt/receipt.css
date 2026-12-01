@@ -1,0 +1,18 @@
+.receipt {
+  width: 76mm; margin: 0 auto; padding: 4mm; background: #fff; color: #000;
+  font-family: var(--tre-font-mono); font-size: 11px; line-height: 1.35;
+  border: 1px dashed var(--tre-border-strong);
+}
+header { text-align: center; }
+.seller { font-size: 13px; font-weight: 700; }
+.title { margin: 2mm 0; font-weight: 700; letter-spacing: 0.08em; }
+.row { display: flex; justify-content: space-between; gap: 2mm; text-align: left; }
+.row span:last-child { text-align: right; white-space: nowrap; }
+.small { font-size: 10px; }
+.line { margin-bottom: 1.5mm; }
+.total { font-size: 14px; font-weight: 700; margin-top: 1mm; }
+hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
+footer { text-align: center; margin-top: 3mm; }
+@media print {
+  .receipt { border: 0; padding: 0; width: 72mm; }
+}

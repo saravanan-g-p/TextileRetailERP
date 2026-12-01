@@ -1,0 +1,73 @@
+<section class="tre-page">
+  <tre-page-header title="Prices" subtitle="Tax-inclusive selling prices for the whole organisation and branch overrides" />
+  <tre-error-banner [error]="error()" />
+
+  <div class="tre-card tre-stack block">
+    <tre-item-picker label="Item" (picked)="pick($event)" />
+    <div class="tre-field loc">
+      <label for="vl">Show the price at</label>
+      <select id="vl" class="tre-select" name="vl" [(ngModel)]="viewLocationId" (ngModelChange)="refresh()">
+        <option [ngValue]="null">Organisation only</option>
+        @for (l of locations.all(); track l.id) { @if (l.locationType === 'BRANCH') { <option [ngValue]="l.id">{{ l.code }} · {{ l.name }}</option> } }
+      </select>
+    </div>
+  </div>
+
+  @if (item(); as it) {
+    <div class="tre-grid-2">
+      <div class="tre-card tre-stack">
+        <div class="tre-card__title">{{ it.skuCode }} · {{ it.productName }}</div>
+        <dl class="tre-kv">
+          <div><dt>MRP</dt><dd>{{ it.mrp | inr }}</dd></div>
+          <div><dt>Organisation price</dt><dd>{{ orgPrice()?.sellingPrice | inr }}</dd></div>
+          @if (viewLocationId) {
+            <div><dt>Price at {{ locations.label(viewLocationId) }}</dt>
+              <dd>{{ branchPrice()?.sellingPrice | inr }} @if (branchPrice()?.branchOverride) { <span class="tre-badge tre-badge--pending">branch override</span> }</dd></div>
+          }
+          @if (it.trackingType === 'ROLL') {
+            <div><dt>Remnant price</dt><dd>{{ orgPrice()?.remnantPrice | inr }}</dd></div>
+          }
+        </dl>
+      </div>
+
+      <form *treIfPermission="'CATALOG_PRICE_MANAGE'" class="tre-card tre-stack" (ngSubmit)="save()">
+        <div class="tre-card__title">Set a new price</div>
+        <div class="tre-grid-2">
+          <div class="tre-field"><label for="sc">Applies to</label>
+            <select id="sc" class="tre-select" name="sc" [(ngModel)]="scopeLocationId">
+              <option [ngValue]="0">Whole organisation</option>
+              @for (l of locations.all(); track l.id) { @if (l.locationType === 'BRANCH') { <option [ngValue]="l.id">Only {{ l.code }} · {{ l.name }}</option> } }
+            </select></div>
+          <div class="tre-field"><label for="sp">Selling price (incl. GST)</label>
+            <input id="sp" class="tre-input" type="number" min="0.01" step="0.01" name="sp" [(ngModel)]="sellingPrice" required>
+            @if (exceedsMrp()) { <span class="tre-error-text">Cannot be above MRP {{ it.mrp | inr }}.</span> }</div>
+          @if (it.trackingType === 'ROLL') {
+            <div class="tre-field"><label for="rp">Remnant price per {{ it.stockUom }}</label>
+              <input id="rp" class="tre-input" type="number" min="0.01" step="0.01" name="rp" [(ngModel)]="remnantPrice"></div>
+          }
+          <div class="tre-field"><label for="ef">Effective from</label>
+            <input id="ef" class="tre-input" type="datetime-local" name="ef" [(ngModel)]="effectiveFrom"><span class="tre-hint">empty means now</span></div>
+        </div>
+        <div class="tre-field"><label for="cr">Reason</label><input id="cr" class="tre-input" name="cr" [(ngModel)]="reason" maxlength="200"></div>
+        @if (warning()) { <div class="tre-alert tre-alert--warning" role="status">{{ warning() }}</div> }
+        <div class="tre-row"><button type="submit" class="tre-btn tre-btn--primary" [disabled]="busy() || !sellingPrice || exceedsMrp()">Save price</button></div>
+      </form>
+    </div>
+
+    <div class="tre-card tre-card--flush history">
+      <div class="tre-card__title pad">Price history</div>
+      <table class="tre-table">
+        <thead><tr><th scope="col">Applies to</th><th scope="col" class="tre-num">Price</th><th scope="col" class="tre-num">Remnant</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Reason</th><th scope="col">By</th></tr></thead>
+        <tbody>
+          @for (h of history(); track h.id) {
+            <tr><td>{{ h.locationId === 0 ? 'Organisation' : locations.label(h.locationId) }}</td><td class="tre-num">{{ h.sellingPrice | inr }}</td>
+              <td class="tre-num">{{ h.remnantPrice | inr }}</td><td>{{ h.effectiveFrom | treDateTime }}</td><td>{{ h.effectiveTo | treDateTime }}</td>
+              <td>{{ h.changeReason }}</td><td>{{ h.createdBy }}</td></tr>
+          } @empty {
+            <tr><td colspan="7" class="tre-muted">No prices yet. The item cannot be sold until it has one.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

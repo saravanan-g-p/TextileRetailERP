@@ -1,0 +1,5 @@
+.block { margin-bottom: var(--tre-space-4); }
+.num { width: 110px; text-align: right; }
+.warn { color: var(--tre-warning); font-weight: 600; }
+.note { margin: var(--tre-space-3) 0 0; }
+@media print { .no-print { display: none !important; } }

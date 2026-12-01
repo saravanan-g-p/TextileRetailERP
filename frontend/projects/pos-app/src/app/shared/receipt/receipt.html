@@ -1,0 +1,51 @@
+@let d = detail();
+@let i = d.invoice;
+<article class="receipt" aria-label="Receipt">
+  <header>
+    <div class="seller">{{ d.sellerName }}</div>
+    <div>GSTIN {{ i.sellerGstin }}</div>
+    <div class="title">{{ i.status === 'VOIDED' ? 'VOIDED - ' : '' }}TAX INVOICE</div>
+    <div class="row"><span>No.</span><span>{{ i.invoiceNumber }}</span></div>
+    <div class="row"><span>Date</span><span>{{ i.invoicedAt | treDateTime }}</span></div>
+    @if (i.invoiceType === 'B2B') {
+      <div class="row"><span>Buyer</span><span>{{ i.customerName }}</span></div>
+      <div class="row"><span>Buyer GSTIN</span><span>{{ i.customerGstin }}</span></div>
+    } @else if (i.customerName) {
+      <div class="row"><span>Customer</span><span>{{ i.customerName }}</span></div>
+    }
+    <div class="row"><span>Place of supply</span><span>{{ i.placeOfSupplyState }}</span></div>
+  </header>
+  <hr>
+  @for (l of d.lines; track l.id) {
+    <div class="line">
+      <div>{{ l.description }}</div>
+      <div class="row small"><span>{{ l.skuCode }} · HSN {{ l.hsnCode }} · GST {{ l.gstRate }}%</span></div>
+      <div class="row"><span>{{ l.quantity | qty }} {{ l.uomCode }} × {{ l.unitPrice | inr }}</span><span>{{ l.grossAmount | inr }}</span></div>
+      @if (l.lineDiscountAmount + l.billDiscountShare > 0) {
+        <div class="row small"><span>Discount</span><span>-{{ l.lineDiscountAmount + l.billDiscountShare | inr }}</span></div>
+      }
+    </div>
+  }
+  <hr>
+  <div class="row"><span>Taxable value</span><span>{{ i.taxableTotal | inr }}</span></div>
+  @for (t of d.taxSummary; track t.gstRate) {
+    @if (i.supplyType === 'INTRA_STATE') {
+      <div class="row small"><span>CGST {{ t.gstRate / 2 }}% on {{ t.taxableValue | inr }}</span><span>{{ t.cgst | inr }}</span></div>
+      <div class="row small"><span>SGST {{ t.gstRate / 2 }}% on {{ t.taxableValue | inr }}</span><span>{{ t.sgst | inr }}</span></div>
+    } @else {
+      <div class="row small"><span>IGST {{ t.gstRate }}% on {{ t.taxableValue | inr }}</span><span>{{ t.igst | inr }}</span></div>
+    }
+  }
+  @if (i.roundOff !== 0) {
+    <div class="row small"><span>Round off</span><span>{{ i.roundOff | inr }}</span></div>
+  }
+  <div class="row total"><span>TOTAL ₹</span><span>{{ i.netTotal | inr }}</span></div>
+  <hr>
+  @for (t of d.tenders; track t.id) {
+    <div class="row small"><span>{{ t.methodName }}@if (t.referenceNo) { ({{ t.referenceNo }}) }</span><span>{{ t.amount | inr }}</span></div>
+  }
+  @if (d.changeDue !== null && d.changeDue > 0) {
+    <div class="row"><span>Change</span><span>{{ d.changeDue | inr }}</span></div>
+  }
+  <footer>Prices include GST. Thank you.</footer>
+</article>

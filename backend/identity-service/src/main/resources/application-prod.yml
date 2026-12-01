@@ -1,0 +1,12 @@
+# Production profile: structured JSON logs to files, TLS cookies.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
+logging:
+  structured:
+    format:
+      file: ecs
+  file:
+    name: ${TRE_LOG_DIR:C:/tre/logs}/identity-service/identity-service.log

@@ -1,0 +1,5 @@
+.block { margin-bottom: var(--tre-space-4); }
+.pad { padding: var(--tre-space-3) var(--tre-space-4) 0; }
+.totals dd { text-align: right; font-variant-numeric: tabular-nums; }
+.grand { border-top: 1px solid var(--tre-border); padding-top: var(--tre-space-2); font-weight: 600; }
+.actions { max-width: 900px; }

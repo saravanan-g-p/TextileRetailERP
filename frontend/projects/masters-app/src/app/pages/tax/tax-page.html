@@ -1,0 +1,107 @@
+<section class="tre-page">
+  <tre-page-header title="Tax rules" subtitle="GST rate per HSN code, effective-dated, with the notification it comes from" />
+  <div class="tre-alert tre-alert--info block" role="note">
+    Rates entered here are applied to bills from their effective date. A rule set without "verified by" is shown as unverified;
+    have your CA confirm each rate and the value-slab policy (BR-TAX-09) before go-live.
+  </div>
+  <tre-error-banner [error]="error()" />
+
+  <div class="split">
+    <div class="tre-stack">
+      <form class="tre-row" (ngSubmit)="search()">
+        <input class="tre-input" name="q" [(ngModel)]="q" placeholder="HSN code or description" aria-label="Search HSN codes">
+        <button type="submit" class="tre-btn">Search</button>
+      </form>
+      <div class="tre-card tre-card--flush">
+        <table class="tre-table">
+          <thead><tr><th scope="col">HSN</th><th scope="col">Description</th></tr></thead>
+          <tbody>
+            @for (h of codes(); track h.id) {
+              <tr class="is-clickable" [class.is-selected]="selected()?.id === h.id" tabindex="0" (click)="open(h)" (keydown.enter)="open(h)">
+                <td class="tre-mono">{{ h.code }}</td><td>{{ h.description }}</td></tr>
+            } @empty {
+              <tr><td colspan="2" class="tre-muted">No HSN codes match.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <form *treIfPermission="'CATALOG_TAX_MANAGE'" class="tre-card tre-stack" (ngSubmit)="createHsn()">
+        <div class="tre-card__title">Add HSN code</div>
+        <div class="tre-field"><label for="hc">Code</label><input id="hc" class="tre-input tre-mono" name="hc" [(ngModel)]="newCode" pattern="[0-9]{4}([0-9]{2}){0,2}" required>
+          <span class="tre-hint">4, 6 or 8 digits</span></div>
+        <div class="tre-field"><label for="hd">Description</label><input id="hd" class="tre-input" name="hd" [(ngModel)]="newDescription" required maxlength="300"></div>
+        <div><button type="submit" class="tre-btn" [disabled]="!newCode || !newDescription">Add</button></div>
+      </form>
+    </div>
+
+    @if (selected(); as h) {
+      <div class="tre-stack">
+        <div class="tre-row"><h2 class="h2">{{ h.code }} · {{ h.description }}</h2><span class="tre-spacer"></span>
+          <button *treIfPermission="'CATALOG_TAX_MANAGE'" type="button" class="tre-btn tre-btn--primary" (click)="startEdit()">New rate from a date</button></div>
+
+        @if (editing()) {
+          <form class="tre-card tre-stack" (ngSubmit)="save()">
+            <div class="tre-card__title">New rule set for {{ h.code }}</div>
+            <div class="tre-grid-2">
+              <div class="tre-field"><label for="ef">Effective from</label><input id="ef" class="tre-input" type="date" name="ef" [(ngModel)]="effectiveFrom" required></div>
+              <div class="tre-field"><label for="vb">Rate depends on</label>
+                <select id="vb" class="tre-select" name="vb" [(ngModel)]="valueBasis" (ngModelChange)="basisChanged()">
+                  <option value="NONE">Nothing (one rate)</option>
+                  <option value="PER_UNIT_TAXABLE_VALUE">Value per unit (slabs)</option>
+                </select></div>
+            </div>
+            <table class="tre-table slabs">
+              <thead><tr><th scope="col">From value (₹)</th><th scope="col">Up to (₹)</th><th scope="col">GST %</th><th scope="col">Cess %</th><th scope="col"><span class="tre-sr-only">Remove</span></th></tr></thead>
+              <tbody>
+                @for (s of slabs; track $index; let i = $index) {
+                  <tr>
+                    <td><input class="tre-input" type="number" min="0" step="0.01" [name]="'mn' + i" [(ngModel)]="s.minValue" [disabled]="valueBasis === 'NONE'" aria-label="From value"></td>
+                    <td><input class="tre-input" type="number" min="0" step="0.01" [name]="'mx' + i" [(ngModel)]="s.maxValue" [disabled]="valueBasis === 'NONE'" aria-label="Up to value" placeholder="no limit"></td>
+                    <td><input class="tre-input" type="number" min="0" max="100" step="0.01" [name]="'g' + i" [(ngModel)]="s.gstRate" required aria-label="GST rate"></td>
+                    <td><input class="tre-input" type="number" min="0" max="100" step="0.01" [name]="'c' + i" [(ngModel)]="s.cessRate" aria-label="Cess rate"></td>
+                    <td>@if (slabs.length > 1) { <button type="button" class="tre-btn tre-btn--sm tre-btn--ghost" (click)="removeSlab(i)">Remove</button> }</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (valueBasis === 'PER_UNIT_TAXABLE_VALUE' && slabs.length < 5) {
+              <div><button type="button" class="tre-btn tre-btn--sm" (click)="addSlab()">Add slab</button></div>
+            }
+            <div class="tre-grid-2">
+              <div class="tre-field"><label for="nr">Notification reference</label><input id="nr" class="tre-input" name="nr" [(ngModel)]="notificationRef" required maxlength="120"
+                placeholder="e.g. Notification 01/2017-CT(Rate) as amended"></div>
+              <div class="tre-field"><label for="vby">Verified by</label><input id="vby" class="tre-input" name="vby" [(ngModel)]="verifiedBy" maxlength="120"
+                placeholder="CA name, if confirmed"></div>
+            </div>
+            <div class="tre-row">
+              <button type="submit" class="tre-btn tre-btn--primary" [disabled]="busy() || !complete()">Save rule set</button>
+              <button type="button" class="tre-btn" (click)="editing.set(false)">Cancel</button>
+            </div>
+          </form>
+        }
+
+        @for (s of sets(); track s.effectiveFrom) {
+          <div class="tre-card tre-card--flush">
+            <div class="tre-row pad">
+              <strong>From {{ s.effectiveFrom | treDate }}</strong>
+              @if (s.effectiveTo) { <span class="tre-muted">to {{ s.effectiveTo | treDate }}</span> }
+              <span class="tre-spacer"></span>
+              @if (s.verified) { <span class="tre-badge tre-badge--done">verified</span> } @else { <span class="tre-badge tre-badge--pending">not verified</span> }
+            </div>
+            <table class="tre-table">
+              <thead><tr><th scope="col">Value range per unit</th><th scope="col" class="tre-num">GST %</th><th scope="col" class="tre-num">Cess %</th><th scope="col">Notification</th><th scope="col">Verified by</th></tr></thead>
+              <tbody>
+                @for (r of s.slabs; track r.id) {
+                  <tr><td>{{ s.valueBasis === 'NONE' ? 'Any value' : '₹' + r.slabMin + (r.slabMax !== null ? ' to ₹' + r.slabMax : ' and above') }}</td>
+                    <td class="tre-num">{{ r.gstRate }}</td><td class="tre-num">{{ r.cessRate }}</td><td>{{ r.notificationRef }}</td><td>{{ r.verifiedBy ?? '—' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @empty {
+          <div class="tre-alert tre-alert--warning">No GST rate for {{ h.code }}. Items under this code cannot be billed until one is entered.</div>
+        }
+      </div>
+    }
+  </div>
+</section>

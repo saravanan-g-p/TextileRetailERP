@@ -1,0 +1,50 @@
+<a class="skip tre-sr-only" href="#main">Skip to content</a>
+<header class="topbar tre-no-print">
+  <button type="button" class="tre-btn tre-btn--ghost menu" (click)="navOpen.set(!navOpen())" [attr.aria-expanded]="navOpen()" aria-controls="sidenav" aria-label="Menu">☰</button>
+  <a routerLink="/" class="brand" aria-label="Home">
+    <span class="logo" aria-hidden="true">T</span>
+    <span class="name">Textile Retail</span>
+  </a>
+  <span class="tre-spacer"></span>
+  @if (myLocations().length) {
+    <label class="loc">
+      <span class="tre-sr-only">Working location</span>
+      <select class="tre-select" [value]="session.currentLocationId() ?? ''" (change)="onLocation($any($event.target).value)">
+        @for (l of myLocations(); track l.id) {
+          <option [value]="l.id" [selected]="l.id === session.currentLocationId()">{{ l.code }} · {{ l.name }}</option>
+        }
+      </select>
+    </label>
+  }
+  <div class="user">
+    <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+    <span class="who">
+      <span class="dn">{{ session.user()?.displayName }}</span>
+      <span class="tre-subtle">{{ session.user()?.roles?.join(', ') }}</span>
+    </span>
+    <button type="button" class="tre-btn tre-btn--sm" (click)="session.logout()">Sign out</button>
+  </div>
+</header>
+
+@if (session.sessionExpired()) {
+  <div class="tre-alert tre-alert--warning expired" role="alert">
+    Your session has ended. <button type="button" class="tre-btn tre-btn--sm tre-btn--primary" (click)="session.login()">Sign in again</button>
+  </div>
+}
+
+<div class="body">
+  <nav id="sidenav" class="sidenav tre-no-print" [class.open]="navOpen()" aria-label="Main">
+    @for (a of areas(); track a.key) {
+      <div class="group">
+        <div class="group-label">{{ a.label }}</div>
+        @for (l of a.links; track l.path) {
+          <a [routerLink]="l.path" routerLinkActive="active" (click)="navOpen.set(false)">{{ l.label }}</a>
+        }
+      </div>
+    }
+  </nav>
+  <main id="main" class="main">
+    <router-outlet />
+  </main>
+</div>
+<tre-toast-host />

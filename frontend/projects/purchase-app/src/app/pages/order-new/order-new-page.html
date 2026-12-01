@@ -1,0 +1,56 @@
+<section class="tre-page">
+  <tre-page-header title="New purchase order" subtitle="Saved as a draft; submit it for approval from the order" />
+  <tre-error-banner [error]="error()" />
+
+  <div class="tre-card tre-stack block">
+    <div class="tre-grid-3">
+      <div class="tre-field">
+        <label for="vq">Find vendor</label>
+        <div class="tre-row nowrap"><input id="vq" class="tre-input" name="vq" [(ngModel)]="vendorQuery" (keydown.enter)="findVendors()" placeholder="Code or name">
+          <button type="button" class="tre-btn" (click)="findVendors()">Find</button></div>
+      </div>
+      <div class="tre-field"><label for="v">Vendor</label>
+        <select id="v" class="tre-select" name="v" [(ngModel)]="vendorId">
+          <option [ngValue]="null">Choose…</option>
+          @for (v of vendors(); track v.id) { <option [ngValue]="v.id">{{ v.code }} · {{ v.legalName }}</option> }
+        </select></div>
+      <div class="tre-field"><label for="st">Deliver to</label>
+        <select id="st" class="tre-select" name="st" [(ngModel)]="shipToLocationId">
+          <option [ngValue]="null">Choose…</option>
+          @for (l of stockLocations(); track l.id) { <option [ngValue]="l.id">{{ l.code }} · {{ l.name }}</option> }
+        </select><span class="tre-hint">Direct delivery to a branch needs the vendor to allow it.</span></div>
+      <div class="tre-field"><label for="ed">Expected by</label><input id="ed" class="tre-input" type="date" name="ed" [(ngModel)]="expectedDate"></div>
+      <div class="tre-field"><label for="fr">Freight estimate (₹)</label><input id="fr" class="tre-input" type="number" min="0" step="0.01" name="fr" [(ngModel)]="freightEstimate"></div>
+      <div class="tre-field"><label for="rm">Remarks</label><input id="rm" class="tre-input" name="rm" [(ngModel)]="remarks" maxlength="1000"></div>
+    </div>
+  </div>
+
+  <div class="tre-card tre-stack">
+    <tre-item-picker label="Add item" (picked)="add($event)" />
+    <div class="tre-table-wrap">
+      <table class="tre-table">
+        <thead><tr><th scope="col">Item</th><th scope="col">HSN</th><th scope="col" class="tre-num">Quantity</th><th scope="col" class="tre-num">Unit price (₹)</th><th scope="col" class="tre-num">Discount %</th><th scope="col"><span class="tre-sr-only">Remove</span></th></tr></thead>
+        <tbody>
+          @for (l of lines(); track l.item.variantId; let i = $index) {
+            <tr>
+              <td><div class="tre-mono">{{ l.item.skuCode }}</div><div class="tre-subtle">{{ l.item.productName }}{{ l.item.sizeCode ? ' · ' + l.item.sizeCode : '' }}{{ l.item.colorName ? ' · ' + l.item.colorName : '' }}</div></td>
+              <td class="tre-mono">{{ l.item.hsnCode }}</td>
+              <td class="tre-num"><input class="tre-input num" type="number" [min]="l.item.uomDecimals ? 0.001 : 1" [step]="l.item.uomDecimals ? 0.001 : 1" [name]="'q' + i" [(ngModel)]="l.txnQty" (ngModelChange)="recalc()" [attr.aria-label]="'Quantity in ' + l.item.stockUom"> {{ l.item.stockUom }}</td>
+              <td class="tre-num"><input class="tre-input num" type="number" min="0" step="0.0001" [name]="'p' + i" [(ngModel)]="l.unitPrice" (ngModelChange)="recalc()" aria-label="Unit price"></td>
+              <td class="tre-num"><input class="tre-input num" type="number" min="0" max="100" step="0.01" [name]="'d' + i" [(ngModel)]="l.discountPercent" (ngModelChange)="recalc()" aria-label="Discount percent"></td>
+              <td><button type="button" class="tre-btn tre-btn--sm tre-btn--ghost" (click)="remove(i)">Remove</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="tre-muted">Scan or type items to order.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="tre-row">
+      <span class="tre-muted">Value before GST: <strong>{{ estimateText() }}</strong></span>
+      <span class="tre-spacer"></span>
+      <button type="button" class="tre-btn" (click)="router.navigate(['/purchase/orders'])">Cancel</button>
+      <button type="button" class="tre-btn tre-btn--primary" [disabled]="busy() || !ready()" (click)="save()">Save draft</button>
+    </div>
+  </div>
+</section>

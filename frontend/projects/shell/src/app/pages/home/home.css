@@ -1,0 +1,7 @@
+.hero { margin-bottom: var(--tre-space-6); }
+.hero p { margin: var(--tre-space-1) 0 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--tre-space-4); }
+.tile { display: flex; flex-direction: column; gap: var(--tre-space-2); color: var(--tre-text); transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease; }
+.tile:hover { text-decoration: none; border-color: var(--tre-primary); box-shadow: var(--tre-shadow); transform: translateY(-1px); }
+.tile-mark { width: 36px; height: 36px; border-radius: 10px; background: var(--tre-primary-soft); color: var(--tre-primary); display: grid; place-items: center; font-weight: 700; }
+.tile-title { font-weight: 600; font-size: var(--tre-text-lg); }

@@ -1,0 +1,58 @@
+<section class="tre-page">
+  <tre-page-header title="Fabric rolls" subtitle="Every roll with its barcode, location and remaining length" />
+  <tre-error-banner [error]="error()" />
+
+  <div class="tre-grid-2 block">
+    <form class="tre-card tre-row bottom" (ngSubmit)="load(0)">
+      <div class="tre-field"><label for="loc">Location</label>
+        <select id="loc" class="tre-select" name="loc" [(ngModel)]="locationId">
+          <option [ngValue]="null">All my locations</option>
+          @for (l of locations.all(); track l.id) { <option [ngValue]="l.id">{{ l.code }} · {{ l.name }}</option> }
+        </select></div>
+      <div class="tre-field"><label for="st">Status</label>
+        <select id="st" class="tre-select" name="st" [(ngModel)]="status">
+          <option value="">Any</option><option value="ACTIVE">Active</option><option value="REMNANT">Remnant</option><option value="CLOSED">Closed</option>
+        </select></div>
+      <button type="submit" class="tre-btn">Show</button>
+    </form>
+    <form class="tre-card tre-row bottom" (ngSubmit)="find()">
+      <div class="tre-field grow"><label for="bc">Find a roll</label><input id="bc" class="tre-input tre-mono" name="bc" [(ngModel)]="barcode" placeholder="Scan roll barcode" autocomplete="off"></div>
+      <button type="submit" class="tre-btn">Find</button>
+    </form>
+  </div>
+
+  @if (found(); as r) {
+    <div class="tre-card block">
+      <div class="tre-card__title">Roll {{ r.rollBarcode }}</div>
+      <dl class="tre-kv">
+        <div><dt>Item</dt><dd>{{ catalog.label(r.variantId) }}</dd></div>
+        <div><dt>At</dt><dd>{{ locations.label(r.locationId) }} · {{ r.zone.toLowerCase() }}</dd></div>
+        <div><dt>Length</dt><dd>{{ r.remainingLength | qty }} m left of {{ r.originalLength | qty }} m, {{ r.reservedLength | qty }} m reserved</dd></div>
+        <div><dt>Status</dt><dd><tre-status-badge [status]="r.status" /></dd></div>
+        <div><dt>Source</dt><dd>{{ r.sourceType }} #{{ r.sourceDocId }}{{ r.parentRollId ? ', cut from roll #' + r.parentRollId : '' }}</dd></div>
+      </dl>
+    </div>
+  }
+
+  <div class="tre-card tre-card--flush">
+    <table class="tre-table">
+      <thead><tr><th scope="col">Roll</th><th scope="col">Item</th><th scope="col">Location</th><th scope="col">Zone</th><th scope="col" class="tre-num">Original</th><th scope="col" class="tre-num">Remaining</th><th scope="col" class="tre-num">Available</th><th scope="col">Status</th><th scope="col">Received</th></tr></thead>
+      <tbody>
+        @for (r of page()?.content ?? []; track r.id) {
+          <tr><td class="tre-mono">{{ r.rollBarcode }}</td><td>{{ catalog.label(r.variantId) }}</td><td>{{ locations.label(r.locationId) }}</td><td>{{ r.zone.toLowerCase() }}</td>
+            <td class="tre-num">{{ r.originalLength | qty }}</td><td class="tre-num">{{ r.remainingLength | qty }}</td><td class="tre-num">{{ r.availableLength | qty }}</td>
+            <td><tre-status-badge [status]="r.status" /></td><td class="tre-subtle">{{ r.receivedAt | treDateTime }}</td></tr>
+        } @empty {
+          <tr><td colspan="9" class="tre-muted">No rolls match.</td></tr>
+        }
+      </tbody>
+    </table>
+    @if ((page()?.totalPages ?? 0) > 1) {
+      <div class="tre-row pager">
+        <button type="button" class="tre-btn tre-btn--sm" [disabled]="page()!.page === 0" (click)="load(page()!.page - 1)">Previous</button>
+        <span class="tre-muted">Page {{ page()!.page + 1 }} of {{ page()!.totalPages }}</span>
+        <button type="button" class="tre-btn tre-btn--sm" [disabled]="page()!.page + 1 >= page()!.totalPages" (click)="load(page()!.page + 1)">Next</button>
+      </div>
+    }
+  </div>
+</section>

@@ -1,0 +1,6 @@
+.strip {
+  display: flex; align-items: center; gap: var(--tre-space-3); flex-wrap: wrap;
+  padding: var(--tre-space-2) var(--tre-space-4); background: var(--tre-surface); border: 1px solid var(--tre-border);
+  border-radius: var(--tre-radius-lg); margin-bottom: var(--tre-space-4);
+}
+.tre-select { width: auto; min-width: 180px; }

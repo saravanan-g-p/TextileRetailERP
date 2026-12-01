@@ -1,0 +1,159 @@
+<section class="tre-page">
+  <tre-page-header title="Products" subtitle="Garments and fabrics, with their size and colour variants">
+    <button *treIfPermission="'CATALOG_PRODUCT_MANAGE'" type="button" class="tre-btn tre-btn--primary" (click)="creating.set(!creating())">New product</button>
+  </tre-page-header>
+  <tre-error-banner [error]="error()" />
+
+  @if (creating()) {
+    <form class="tre-card tre-stack block" [formGroup]="form" (ngSubmit)="create()">
+      <div class="tre-card__title">New product</div>
+      <div class="tre-grid-3">
+        <div class="tre-field"><label for="pc">Code</label><input id="pc" class="tre-input tre-mono" formControlName="code" autocomplete="off">
+          <span class="tre-hint">capital letters, digits and hyphens</span></div>
+        <div class="tre-field"><label for="pn">Name</label><input id="pn" class="tre-input" formControlName="name"></div>
+        <div class="tre-field"><label for="pcat">Category</label>
+          <select id="pcat" class="tre-select" formControlName="categoryId" (change)="categoryChanged()">
+            <option [ngValue]="null">Choose…</option>
+            @for (c of categories(); track c.id) { <option [ngValue]="c.id">{{ c.path }}</option> }
+          </select></div>
+        <div class="tre-field"><label for="pb">Brand</label>
+          <select id="pb" class="tre-select" formControlName="brandId">
+            <option [ngValue]="null">No brand</option>
+            @for (b of brands(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
+          </select></div>
+        <div class="tre-field"><label for="ph">HSN code</label>
+          <select id="ph" class="tre-select" formControlName="hsnCodeId">
+            <option [ngValue]="null">Choose…</option>
+            @for (h of hsn(); track h.id) { <option [ngValue]="h.id">{{ h.code }} · {{ h.description }}</option> }
+          </select></div>
+        <div class="tre-field"><label for="pu">Stock unit</label>
+          <select id="pu" class="tre-select" formControlName="stockUomId">
+            <option [ngValue]="null">Choose…</option>
+            @for (u of uoms(); track u.id) { <option [ngValue]="u.id">{{ u.code }} · {{ u.name }}</option> }
+          </select></div>
+        <div class="tre-field"><label for="pt">Tracking</label>
+          <select id="pt" class="tre-select" formControlName="trackingType">
+            <option value="PIECE">By piece</option><option value="ROLL">By roll (fabric cut to length)</option>
+          </select></div>
+        <div class="tre-field"><label for="ps">Source</label>
+          <select id="ps" class="tre-select" formControlName="sourceType">
+            <option value="PURCHASED">Purchased</option><option value="MANUFACTURED">Made in our unit</option><option value="BOTH">Both</option>
+          </select></div>
+        <div class="tre-field"><label for="pss">Size scale</label>
+          <select id="pss" class="tre-select" formControlName="sizeScaleId">
+            <option [ngValue]="null">No sizes</option>
+            @for (s of scales(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+          </select></div>
+        @if (form.controls.trackingType.value === 'ROLL') {
+          <div class="tre-field"><label for="pmc">Minimum cut (m)</label><input id="pmc" class="tre-input" type="number" step="0.001" min="0.001" formControlName="minCutLength"></div>
+          <div class="tre-field"><label for="pci">Cut increment (m)</label><input id="pci" class="tre-input" type="number" step="0.001" min="0.001" formControlName="cutIncrement"></div>
+          <div class="tre-field"><label for="pw">Width (cm)</label><input id="pw" class="tre-input" type="number" step="0.1" min="1" formControlName="fabricWidthCm"></div>
+        }
+        <div class="tre-field"><label for="pcm">Composition</label><input id="pcm" class="tre-input" formControlName="composition" placeholder="e.g. 100% cotton"></div>
+        <label class="tre-row check"><input type="checkbox" formControlName="mrpApplicable"> MRP printed on the item</label>
+      </div>
+      <div class="tre-field"><label for="pd">Description</label><textarea id="pd" class="tre-textarea" rows="2" formControlName="description"></textarea></div>
+      <div class="tre-row">
+        <button type="submit" class="tre-btn tre-btn--primary" [disabled]="busy()">Create product</button>
+        <button type="button" class="tre-btn" (click)="creating.set(false)">Cancel</button>
+      </div>
+    </form>
+  }
+
+  <form class="tre-row filters" (ngSubmit)="load(0)">
+    <input class="tre-input" name="q" [(ngModel)]="q" placeholder="Code or name" aria-label="Search products">
+    <select class="tre-select" name="status" [(ngModel)]="status" aria-label="Status">
+      <option value="">Any status</option><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option><option value="DISCONTINUED">Discontinued</option>
+    </select>
+    <button type="submit" class="tre-btn">Search</button>
+  </form>
+
+  <div class="split">
+    <div class="tre-card tre-card--flush">
+      <table class="tre-table">
+        <thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col">HSN</th><th scope="col">Unit</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          @for (p of page()?.content ?? []; track p.id) {
+            <tr class="is-clickable" [class.is-selected]="detail()?.product?.id === p.id" tabindex="0" (click)="open(p)" (keydown.enter)="open(p)">
+              <td><div>{{ p.name }}</div><div class="tre-subtle tre-mono">{{ p.code }}</div></td>
+              <td>{{ p.categoryCode }}</td>
+              <td class="tre-mono">{{ p.hsnCode }}</td>
+              <td>{{ p.stockUom }}{{ p.trackingType === 'ROLL' ? ' · roll' : '' }}</td>
+              <td><tre-status-badge [status]="p.status" /></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="tre-muted">No products match.</td></tr>
+          }
+        </tbody>
+      </table>
+      @if ((page()?.totalPages ?? 0) > 1) {
+        <div class="tre-row pager">
+          <button type="button" class="tre-btn tre-btn--sm" [disabled]="page()!.page === 0" (click)="load(page()!.page - 1)">Previous</button>
+          <span class="tre-muted">Page {{ page()!.page + 1 }} of {{ page()!.totalPages }}</span>
+          <button type="button" class="tre-btn tre-btn--sm" [disabled]="page()!.page + 1 >= page()!.totalPages" (click)="load(page()!.page + 1)">Next</button>
+        </div>
+      }
+    </div>
+
+    @if (detail(); as d) {
+      <aside class="tre-card tre-stack">
+        <div class="tre-row"><div class="tre-card__title">{{ d.product.name }}</div><span class="tre-spacer"></span><tre-status-badge [status]="d.product.status" /></div>
+        <dl class="tre-kv">
+          <div><dt>Code</dt><dd class="tre-mono">{{ d.product.code }}</dd></div>
+          <div><dt>Category</dt><dd>{{ d.product.categoryCode }}</dd></div>
+          <div><dt>HSN</dt><dd class="tre-mono">{{ d.product.hsnCode }}</dd></div>
+          <div><dt>Unit</dt><dd>{{ d.product.stockUom }} · {{ d.product.trackingType === 'ROLL' ? 'roll' : 'piece' }}</dd></div>
+          @if (d.product.trackingType === 'ROLL') {
+            <div><dt>Cut</dt><dd>min {{ d.product.minCutLength }} m, step {{ d.product.cutIncrement }} m</dd></div>
+          }
+        </dl>
+        <ng-container *treIfPermission="'CATALOG_PRODUCT_MANAGE'">
+          <div class="tre-row">
+            @if (d.product.status !== 'ACTIVE') { <button type="button" class="tre-btn tre-btn--sm" (click)="setStatus('ACTIVE')">Activate</button> }
+            @if (d.product.status === 'ACTIVE') { <button type="button" class="tre-btn tre-btn--sm tre-btn--danger" (click)="setStatus('DISCONTINUED')">Discontinue</button> }
+          </div>
+        </ng-container>
+
+        <div class="tre-card__title">Variants ({{ d.variants.length }})</div>
+        <div class="tre-table-wrap">
+          <table class="tre-table">
+            <thead><tr><th scope="col">SKU</th><th scope="col">Size</th><th scope="col">Colour</th><th scope="col" class="tre-num">MRP</th><th scope="col">Barcode</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+              @for (v of d.variants; track v.variantId) {
+                <tr><td class="tre-mono">{{ v.skuCode }}</td><td>{{ v.sizeCode ?? '—' }}</td><td>{{ v.colorName ?? '—' }}</td>
+                  <td class="tre-num">{{ v.mrp | inr }}</td><td class="tre-mono">{{ v.primaryBarcode ?? '' }}</td><td><tre-status-badge [status]="v.variantStatus" /></td></tr>
+              } @empty {
+                <tr><td colspan="6" class="tre-muted">No variants yet.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <ng-container *treIfPermission="'CATALOG_PRODUCT_MANAGE'">
+          <fieldset class="gen tre-stack">
+            <legend>Add variants</legend>
+            @if (scaleOfDetail(); as s) {
+              <div class="chips" role="group" aria-label="Sizes">
+                @for (z of s.sizes; track z.id) {
+                  <button type="button" class="chip" [class.on]="pickedSizes().has(z.id)" [attr.aria-pressed]="pickedSizes().has(z.id)" (click)="toggle('size', z.id)">{{ z.code }}</button>
+                }
+              </div>
+            }
+            <div class="chips" role="group" aria-label="Colours">
+              @for (c of colors(); track c.id) {
+                <button type="button" class="chip" [class.on]="pickedColors().has(c.id)" [attr.aria-pressed]="pickedColors().has(c.id)" (click)="toggle('color', c.id)">
+                  @if (c.hexValue) { <span class="sw" [style.background]="c.hexValue"></span> }{{ c.name }}</button>
+              }
+            </div>
+            @if (d.product.mrpApplicable) {
+              <div class="tre-field"><label for="vm">MRP for these variants</label><input id="vm" class="tre-input" type="number" min="0.01" step="0.01" name="vm" [(ngModel)]="variantMrp"></div>
+            }
+            <button type="button" class="tre-btn tre-btn--primary" [disabled]="busy() || (d.product.mrpApplicable && !variantMrp)" (click)="addVariants()">
+              Add {{ comboCount() }} variant(s)</button>
+            <span class="tre-hint">SKU and EAN-13 barcode are generated. Existing size and colour pairs are refused.</span>
+          </fieldset>
+        </ng-container>
+      </aside>
+    }
+  </div>
+</section>

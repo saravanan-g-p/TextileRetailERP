@@ -1,0 +1,12 @@
+{
+  "name": "tre-e2e",
+  "private": true,
+  "description": "Browser smoke test for the Textile Retail ERP (development only)",
+  "type": "module",
+  "scripts": {
+    "ui-smoke": "node ui_smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

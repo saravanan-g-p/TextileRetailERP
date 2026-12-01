@@ -1,0 +1,121 @@
+# api-gateway: the only public entry point. Same origin for frontends and APIs, so no CORS.
+# Secrets (client secret, DB password) come from ${TRE_CONFIG_DIR}/api-gateway.yml.
+spring:
+  application:
+    name: api-gateway
+  config:
+    import:
+      - optional:file:${TRE_CONFIG_DIR:C:/tre/config}/application-common.yml
+      - optional:file:${TRE_CONFIG_DIR:C:/tre/config}/api-gateway.yml
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:mysql://${TRE_DB_HOST:localhost}:${TRE_DB_PORT:3306}/tre_gateway?preserveInstants=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&sslMode=${TRE_DB_SSL_MODE:PREFERRED}
+    username: ${TRE_GATEWAY_DB_USER:tre_gateway_app}
+    password: ${TRE_GATEWAY_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  session:
+    timeout: 30m           # back-office idle timeout (BR-SEC-02 default)
+    jdbc:
+      initialize-schema: always
+      table-name: SPRING_SESSION
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: identity-api
+              uri: lb://identity-service
+              predicates:
+                - Path=/api/identity/**
+              filters:
+                - StripPrefix=2
+                - TokenRelay=
+            - id: organization-api
+              uri: lb://organization-service
+              predicates:
+                - Path=/api/organization/**
+              filters:
+                - StripPrefix=2
+                - TokenRelay=
+            - id: catalog-api
+              uri: lb://catalog-service
+              predicates:
+                - Path=/api/catalog/**
+              filters:
+                - StripPrefix=2
+                - TokenRelay=
+            - id: purchase-api
+              uri: lb://purchase-service
+              predicates:
+                - Path=/api/purchase/**
+              filters:
+                - StripPrefix=2
+                - TokenRelay=
+            - id: inventory-api
+              uri: lb://inventory-service
+              predicates:
+                - Path=/api/inventory/**
+              filters:
+                - StripPrefix=2
+                - TokenRelay=
+            - id: sales-api
+              uri: lb://sales-service
+              predicates:
+                - Path=/api/sales/**
+              filters:
+                - StripPrefix=2
+                - TokenRelay=
+            # Frontends (same origin). Production: one static web host; dev: the ng-serve ports.
+            - id: web-remotes
+              uri: ${TRE_WEB_ORIGIN:http://localhost:8090}
+              predicates:
+                - Path=/remotes/**
+            - id: web-shell
+              uri: ${TRE_WEB_ORIGIN:http://localhost:8090}
+              predicates:
+                - Path=/**
+              order: 1000
+
+server:
+  port: 8080
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        name: SESSION
+        http-only: true
+        same-site: lax
+  tomcat:
+    max-http-form-post-size: 1MB
+    max-swallow-size: 2MB
+
+tre:
+  gateway:
+    oidc:
+      issuer-uri: ${TRE_ISSUER_URI:http://localhost:9000}
+      client-id: tre-gateway
+      client-secret: ${TRE_GATEWAY_CLIENT_SECRET:}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${TRE_EUREKA_URL:http://localhost:8761/eureka/}
+    register-with-eureka: false
+    registry-fetch-interval-seconds: 10   # pick up new or restarted services within seconds
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    root: INFO

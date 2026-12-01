@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Build aggregator only: builds every backend module in dependency order with one command
+  (mvnw -B verify). It is not a parent; each module keeps its own Spring Boot parent and can
+  still be built on its own once the two libraries are installed (mvnw -B install -pl libraries/tre-tax-core,libraries/tre-service-commons).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.tre</groupId>
+    <artifactId>tre-backend</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+    <name>TRE backend (aggregator)</name>
+
+    <modules>
+        <module>libraries/tre-tax-core</module>
+        <module>libraries/tre-service-commons</module>
+        <module>service-discovery</module>
+        <module>api-gateway</module>
+        <module>identity-service</module>
+        <module>organization-service</module>
+        <module>catalog-service</module>
+        <module>purchase-service</module>
+        <module>inventory-service</module>
+        <module>sales-service</module>
+    </modules>
+</project>

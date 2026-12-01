@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Signed in · Textile Retail ERP</title>
+    <link rel="stylesheet" th:href="@{/css/identity.css}">
+</head>
+<body>
+<main class="auth">
+    <section class="card">
+        <div class="brand"><span class="mark" aria-hidden="true">T</span><span>Textile Retail ERP</span></div>
+        <h1>You are signed in</h1>
+        <p class="hint">Open the ERP from its usual address. This page belongs to the sign-in service.</p>
+        <form method="post" th:action="@{/logout}"><button type="submit" class="secondary">Sign out</button></form>
+    </section>
+</main>
+</body>
+</html>

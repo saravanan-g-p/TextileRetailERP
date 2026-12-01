@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    password: "<CATALOG_DB_APP_PASSWORD>"
+  flyway:
+    password: "<CATALOG_DB_MIGRATOR_PASSWORD>"

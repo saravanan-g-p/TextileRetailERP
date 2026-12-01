@@ -1,0 +1,4 @@
+.sub { margin: var(--tre-space-5) 0 var(--tre-space-2); font-size: var(--tre-text-md); }
+.big { font-size: var(--tre-text-xl); color: var(--tre-primary); }
+.openform { max-width: 420px; }
+.closed { margin-top: var(--tre-space-4); }

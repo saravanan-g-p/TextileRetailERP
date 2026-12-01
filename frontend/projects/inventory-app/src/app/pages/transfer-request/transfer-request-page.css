@@ -1,0 +1,3 @@
+.block { margin-bottom: var(--tre-space-4); }
+.num { width: 120px; text-align: right; }
+.actions { max-width: 900px; }

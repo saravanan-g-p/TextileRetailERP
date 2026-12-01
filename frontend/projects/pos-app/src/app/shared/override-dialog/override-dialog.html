@@ -1,0 +1,32 @@
+<div class="tre-dialog-backdrop" (keydown.escape)="cancelled.emit()">
+  <form class="tre-dialog" role="dialog" aria-modal="true" aria-labelledby="ovr-title" [formGroup]="form" (ngSubmit)="submit()">
+    <div class="tre-dialog__title" id="ovr-title">Supervisor approval</div>
+    <div class="tre-alert tre-alert--warning">
+      <strong>{{ label() }}</strong>@if (value()) { · {{ value() }} }
+      <div>{{ need().message }}</div>
+    </div>
+    <div class="tre-stack fields">
+      <div class="tre-field">
+        <label for="ovr-user">Supervisor user name</label>
+        <input #user id="ovr-user" class="tre-input" formControlName="username" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="tre-field">
+        <label for="ovr-pass">Password</label>
+        <input id="ovr-pass" class="tre-input" type="password" formControlName="password" autocomplete="off">
+      </div>
+      <div class="tre-field">
+        <label for="ovr-reason">Reason</label>
+        <select id="ovr-reason" class="tre-select" formControlName="reasonCode">
+          @for (r of reasons(); track r.code) {
+            <option [value]="r.code">{{ r.description }}</option>
+          }
+        </select>
+      </div>
+      <tre-error-banner [error]="error()" />
+    </div>
+    <div class="tre-dialog__actions">
+      <button type="button" class="tre-btn" (click)="cancelled.emit()">Cancel</button>
+      <button type="submit" class="tre-btn tre-btn--primary" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Approve' }}</button>
+    </div>
+  </form>
+</div>

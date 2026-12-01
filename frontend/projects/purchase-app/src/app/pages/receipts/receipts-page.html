@@ -1,0 +1,39 @@
+<section class="tre-page">
+  <tre-page-header title="Goods receipts" subtitle="To receive goods, open the approved purchase order and choose Receive goods" />
+  <tre-error-banner [error]="error()" />
+  <form class="tre-row filters" (ngSubmit)="load(0)">
+    <select class="tre-select" name="loc" [(ngModel)]="locationId" aria-label="Location">
+      <option [ngValue]="null">Any location</option>
+      @for (l of locations.all(); track l.id) { <option [ngValue]="l.id">{{ l.code }} · {{ l.name }}</option> }
+    </select>
+    <select class="tre-select" name="qc" [(ngModel)]="qcStatus" aria-label="QC status">
+      <option value="">Any QC status</option><option value="PENDING">QC pending</option><option value="COMPLETED">QC done</option><option value="NOT_REQUIRED">No QC</option>
+    </select>
+    <select class="tre-select" name="ss" [(ngModel)]="stockStatus" aria-label="Stock status">
+      <option value="">Any stock status</option><option value="PENDING">Stock pending</option><option value="POSTED">Stock posted</option><option value="FAILED">Stock failed</option>
+    </select>
+    <button type="submit" class="tre-btn">Filter</button>
+  </form>
+  <div class="tre-card tre-card--flush">
+    <table class="tre-table">
+      <thead><tr><th scope="col">GRN</th><th scope="col">Received</th><th scope="col">At</th><th scope="col">Vendor challan</th><th scope="col">Stock</th><th scope="col">QC</th></tr></thead>
+      <tbody>
+        @for (g of page()?.content ?? []; track g.id) {
+          <tr class="is-clickable" tabindex="0" (click)="open(g)" (keydown.enter)="open(g)">
+            <td class="tre-mono">{{ g.grnNumber }}</td><td>{{ g.receivedDate | treDate }}</td><td>{{ locations.label(g.locationId) }}</td>
+            <td>{{ g.vendorChallanNo }}</td><td><tre-status-badge [status]="g.stockStatus" /></td><td><tre-status-badge [status]="g.qcStatus" /></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="tre-muted">No goods receipts match.</td></tr>
+        }
+      </tbody>
+    </table>
+    @if ((page()?.totalPages ?? 0) > 1) {
+      <div class="tre-row pager">
+        <button type="button" class="tre-btn tre-btn--sm" [disabled]="page()!.page === 0" (click)="load(page()!.page - 1)">Previous</button>
+        <span class="tre-muted">Page {{ page()!.page + 1 }} of {{ page()!.totalPages }}</span>
+        <button type="button" class="tre-btn tre-btn--sm" [disabled]="page()!.page + 1 >= page()!.totalPages" (click)="load(page()!.page + 1)">Next</button>
+      </div>
+    }
+  </div>
+</section>

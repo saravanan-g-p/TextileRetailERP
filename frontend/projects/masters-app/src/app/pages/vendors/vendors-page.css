@@ -1,0 +1,8 @@
+.block { margin-bottom: var(--tre-space-4); }
+.filters { margin-bottom: var(--tre-space-3); }
+.filters .tre-input { max-width: 320px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: var(--tre-space-4); align-items: start; }
+.pager { padding: var(--tre-space-3); justify-content: flex-end; }
+.check { gap: var(--tre-space-2); align-self: end; padding-bottom: var(--tre-space-2); }
+.bank { padding: var(--tre-space-2) 0; border-bottom: 1px solid var(--tre-border); }
+@media (max-width: 1100px) { .split { grid-template-columns: 1fr; } }

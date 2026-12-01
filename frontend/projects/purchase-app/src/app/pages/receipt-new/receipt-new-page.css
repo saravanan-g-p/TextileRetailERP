@@ -1,0 +1,3 @@
+.block, .line { margin-bottom: var(--tre-space-4); }
+.qty { max-width: 220px; }
+.rolls .tre-input { min-width: 90px; }

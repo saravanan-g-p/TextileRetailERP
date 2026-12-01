@@ -1,0 +1,7 @@
+.block { margin-bottom: var(--tre-space-4); }
+.pad { padding: var(--tre-space-3) var(--tre-space-4) 0; }
+.line { padding: var(--tre-space-2) 0; border-bottom: 1px solid var(--tre-border); }
+.sku { min-width: 160px; }
+.num { width: 120px; text-align: right; }
+.scan { width: 220px; }
+.x { border: 0; background: none; cursor: pointer; font: inherit; padding: 0 0 0 4px; }

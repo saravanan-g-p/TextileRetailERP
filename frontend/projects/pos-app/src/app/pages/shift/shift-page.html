@@ -1,0 +1,84 @@
+<section class="tre-page">
+  <tre-page-header title="Shift and cash drawer" />
+  <pos-terminal-picker />
+  <tre-error-banner [error]="error()" />
+
+  @if (ctx.openShift(); as s) {
+    <div class="tre-grid-2">
+      <div class="tre-card">
+        <div class="tre-row"><div class="tre-card__title">Shift {{ s.shift.shiftNumber }}</div><tre-status-badge [status]="s.shift.status" /></div>
+        <dl class="tre-kv">
+          <div><dt>Opened</dt><dd>{{ s.shift.openedAt | treDateTime }}</dd></div>
+          <div><dt>Cashier</dt><dd>{{ s.shift.cashierUserId }}</dd></div>
+          <div><dt>Opening float</dt><dd>₹ {{ s.shift.openingFloat | inr }}</dd></div>
+          <div><dt>Invoices</dt><dd>{{ s.invoiceCount }} · ₹ {{ s.salesTotal | inr }}</dd></div>
+          <div><dt>Open bills</dt><dd>{{ s.openDraftBills }}</dd></div>
+          <div><dt>Cash expected now</dt><dd class="big">₹ {{ s.expectedCashNow | inr }}</dd></div>
+        </dl>
+        <h3 class="sub">Payments</h3>
+        <table class="tre-table">
+          <thead><tr><th scope="col">Method</th><th scope="col">Direction</th><th scope="col" class="tre-num">Count</th><th scope="col" class="tre-num">Amount</th></tr></thead>
+          <tbody>
+            @for (t of s.tenders; track t.methodCode + t.direction) {
+              <tr><td>{{ t.methodCode }}</td><td>{{ t.direction.toLowerCase() }}</td><td class="tre-num">{{ t.count }}</td><td class="tre-num">{{ t.amount | inr }}</td></tr>
+            } @empty {
+              <tr><td colspan="4" class="tre-subtle">No payments yet.</td></tr>
+            }
+          </tbody>
+        </table>
+        @if (s.cashMovements.length) {
+          <h3 class="sub">Cash movements</h3>
+          <table class="tre-table">
+            <tbody>
+              @for (m of s.cashMovements; track m.id) {
+                <tr><td>{{ m.movementType.replace('_', ' ').toLowerCase() }}</td><td>{{ m.reasonCode }} {{ m.reference }}</td><td class="tre-num">{{ m.amount | inr }}</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+      <div class="tre-stack">
+        <form class="tre-card tre-stack" (ngSubmit)="move(s)">
+          <div class="tre-card__title">Pay in / pay out</div>
+          <div class="tre-grid-2">
+            <div class="tre-field"><label for="mt">Type</label>
+              <select id="mt" name="mt" class="tre-select" [(ngModel)]="moveType">
+                <option value="PAY_IN">Pay in</option><option value="PAY_OUT">Pay out</option><option value="BANK_DEPOSIT">Bank deposit</option>
+              </select></div>
+            <div class="tre-field"><label for="ma">Amount</label><input id="ma" name="ma" class="tre-input" type="number" min="0.01" step="0.01" [(ngModel)]="moveAmount"></div>
+            <div class="tre-field"><label for="mr">Reason</label><input id="mr" name="mr" class="tre-input" [(ngModel)]="moveReason" placeholder="e.g. PETTY_EXPENSE"></div>
+            <div class="tre-field"><label for="mf">Reference</label><input id="mf" name="mf" class="tre-input" [(ngModel)]="moveRef"></div>
+          </div>
+          <button type="submit" class="tre-btn" [disabled]="busy() || !moveAmount">Record</button>
+        </form>
+        <form class="tre-card tre-stack" (ngSubmit)="close(s)">
+          <div class="tre-card__title">Close shift</div>
+          <div class="tre-field"><label for="cc">Cash counted in the drawer</label><input id="cc" name="cc" class="tre-input" type="number" min="0" step="0.01" [(ngModel)]="counted"></div>
+          @if (variance(s); as v) {
+            <div class="tre-alert" [class.tre-alert--warning]="v !== 0" [class.tre-alert--success]="v === 0">Variance ₹ {{ v | inr }}</div>
+          }
+          <div class="tre-field"><label for="nt">Note</label><input id="nt" name="nt" class="tre-input" [(ngModel)]="note"></div>
+          <button type="submit" class="tre-btn tre-btn--primary" [disabled]="busy() || counted === null">Close shift</button>
+        </form>
+      </div>
+    </div>
+  } @else if (ctx.terminalId()) {
+    <form class="tre-card tre-stack openform" (ngSubmit)="open()">
+      <div class="tre-card__title">Open a shift on {{ ctx.terminal()?.code }}</div>
+      <div class="tre-field"><label for="of">Opening float (cash in the drawer)</label>
+        <input id="of" name="of" class="tre-input" type="number" min="0" step="1" [(ngModel)]="openingFloat"></div>
+      <button type="submit" class="tre-btn tre-btn--primary" [disabled]="busy() || openingFloat === null">Open shift</button>
+    </form>
+  }
+
+  @if (closed(); as c) {
+    <div class="tre-card closed">
+      <div class="tre-card__title">Shift {{ c.shift.shiftNumber }} closed</div>
+      <dl class="tre-kv">
+        <div><dt>Expected cash</dt><dd>₹ {{ c.shift.expectedCash | inr }}</dd></div>
+        <div><dt>Counted</dt><dd>₹ {{ c.shift.countedCash | inr }}</dd></div>
+        <div><dt>Variance</dt><dd>₹ {{ c.shift.cashVariance | inr }}</dd></div>
+      </dl>
+    </div>
+  }
+</section>

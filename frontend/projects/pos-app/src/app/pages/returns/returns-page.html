@@ -1,0 +1,146 @@
+<section class="tre-page tre-density-pos">
+  <pos-terminal-picker />
+  <div class="tre-no-print tre-stack">
+    <form class="tre-card tre-row find" (ngSubmit)="find()">
+      <div class="tre-field grow">
+        <label for="inv">Invoice number</label>
+        <input id="inv" name="inv" class="tre-input tre-input--xl" [(ngModel)]="invoiceNumber" placeholder="B01/2627/S000123" autocomplete="off" [disabled]="!ready()">
+      </div>
+      <button type="submit" class="tre-btn tre-btn--primary tre-btn--lg" [disabled]="!ready() || !invoiceNumber.trim()">Find</button>
+    </form>
+    @if (!ready()) {
+      <div class="tre-alert tre-alert--info">Returns are booked on your own open shift. Choose the terminal and open a shift first.</div>
+    }
+    <tre-error-banner [error]="error()" />
+
+    @if (invoice(); as inv) {
+      <div class="tre-card">
+        <div class="tre-row head">
+          <h2 class="tre-mono">{{ inv.invoiceNumber }}</h2>
+          <tre-status-badge [status]="inv.status" />
+          <span class="tre-spacer"></span>
+          <span class="tre-muted">{{ inv.invoiceDate | treDate }} · ₹ {{ inv.netTotal | inr }}@if (inv.customerName) { · {{ inv.customerName }} }</span>
+        </div>
+        @if (inv.outsideWindow) {
+          <div class="tre-alert tre-alert--warning">This invoice is older than the {{ inv.windowDays }}-day return window. A branch manager must approve the return.</div>
+        }
+        @if (inv.stockStatus !== 'ISSUED') {
+          <div class="tre-alert tre-alert--warning">Stock of this invoice is {{ inv.stockStatus.toLowerCase() }}; it cannot be returned yet.</div>
+        }
+        <div class="tre-table-wrap">
+          <table class="tre-table">
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col" class="tre-num">Sold</th>
+                <th scope="col" class="tre-num">Returned</th>
+                <th scope="col" class="tre-num">Paid</th>
+                <th scope="col" class="tre-num">Return qty</th>
+                <th scope="col">Condition</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of inv.lines; track l.invoiceLineId; let i = $index) {
+                <tr>
+                  <td>
+                    <div>{{ l.description }}</div>
+                    <div class="tre-subtle tre-mono">{{ l.skuCode }}@if (l.cutFabric) { · cut fabric }</div>
+                  </td>
+                  <td class="tre-num">{{ l.quantity | qty }} {{ l.uomCode }}</td>
+                  <td class="tre-num">{{ l.returnedQty | qty }}</td>
+                  <td class="tre-num">{{ l.netAmount | inr }}</td>
+                  <td class="tre-num">
+                    <input class="tre-input cell" type="number" min="0" [max]="l.returnableQty" [step]="l.cutFabric ? 0.1 : 1"
+                           [name]="'q' + i" [(ngModel)]="picks[i].quantity" (ngModelChange)="touched()" [disabled]="l.returnableQty <= 0"
+                           [attr.aria-label]="'Return quantity of ' + l.skuCode">
+                    <div class="tre-subtle">max {{ l.returnableQty | qty }}</div>
+                  </td>
+                  <td>
+                    <select class="tre-select" [name]="'c' + i" [(ngModel)]="picks[i].condition" (ngModelChange)="touched()" [attr.aria-label]="'Condition of ' + l.skuCode">
+                      @if (!l.cutFabric) {
+                        <option value="RESALEABLE">Resaleable</option>
+                      }
+                      <option value="DAMAGED">Damaged</option>
+                      <option value="VENDOR_DEFECT">Vendor defect</option>
+                    </select>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="settle tre-grid-3">
+          <div class="tre-field">
+            <label for="reason">Reason</label>
+            <select id="reason" name="reason" class="tre-select" [(ngModel)]="reasonCode">
+              @for (r of reasons(); track r.code) {
+                <option [value]="r.code">{{ r.description }}</option>
+              }
+            </select>
+          </div>
+          <div class="tre-field">
+            <label for="mode">Settle by</label>
+            <select id="mode" name="mode" class="tre-select" [(ngModel)]="settlementMode" (ngModelChange)="touched()">
+              <option value="REFUND">Refund</option>
+              <option value="CREDIT_NOTE">Credit note</option>
+              <option value="EXCHANGE">Exchange (credit note for a new bill)</option>
+            </select>
+          </div>
+          @if (settlementMode === 'REFUND') {
+            <div class="tre-field">
+              <label for="rm">Refund by</label>
+              <div class="tre-row">
+                <select id="rm" name="rm" class="tre-select" [(ngModel)]="refundMethod">
+                  <option value="CASH">Cash</option>
+                  <option value="CARD">Card</option>
+                  <option value="UPI">UPI</option>
+                </select>
+                @if (refundMethod !== 'CASH') {
+                  <input name="rr" class="tre-input" [(ngModel)]="refundReference" placeholder="Reference" aria-label="Refund reference">
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="tre-row actions">
+          <button type="button" class="tre-btn" (click)="calc()" [disabled]="!request()">Calculate</button>
+          @if (quote(); as q) {
+            <span class="value">Return value <strong>₹ {{ q.returnValue | inr }}</strong>
+              <span class="tre-subtle">(taxable {{ q.taxableTotal | inr }}, GST {{ q.cgstTotal + q.sgstTotal + q.igstTotal + q.cessTotal | inr }})</span></span>
+            <span class="tre-spacer"></span>
+            <button type="button" class="tre-btn tre-btn--primary tre-btn--lg" (click)="post()" [disabled]="busy()">{{ busy() ? 'Posting…' : 'Post return' }}</button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (result(); as r) {
+    <div class="tre-card result">
+      <div class="tre-alert tre-alert--success tre-no-print">Return <strong class="tre-mono">{{ r.salesReturn.returnNumber }}</strong> posted · ₹ {{ r.salesReturn.returnValue | inr }}</div>
+      <div class="slip">
+        <div class="slip-title">{{ r.creditNote ? 'CREDIT NOTE' : 'REFUND RECEIPT' }}</div>
+        <div class="row"><span>Return</span><span>{{ r.salesReturn.returnNumber }}</span></div>
+        <div class="row"><span>Against invoice</span><span>{{ r.originalInvoiceNumber }}</span></div>
+        @if (r.creditNote; as cn) {
+          <div class="row"><span>Credit note</span><strong>{{ cn.creditNoteNumber }}</strong></div>
+          <div class="row"><span>Amount</span><strong>₹ {{ cn.issuedAmount | inr }}</strong></div>
+          <div class="row"><span>Valid until</span><span>{{ cn.expiresOn | treDate }}</span></div>
+        }
+        @for (f of r.refunds; track f.id) {
+          <div class="row"><span>Refund {{ f.methodCode }}</span><strong>₹ {{ f.amount | inr }}</strong></div>
+        }
+      </div>
+      <div class="tre-row tre-no-print">
+        <button type="button" class="tre-btn tre-btn--primary" (click)="print()">Print</button>
+        <button type="button" class="tre-btn" (click)="reset(); invoiceNumber = ''">New return</button>
+      </div>
+    </div>
+  }
+
+  @if (need(); as n) {
+    <pos-override-dialog [need]="n" (approved)="onOverride($event)" (cancelled)="need.set(null)" />
+  }
+</section>

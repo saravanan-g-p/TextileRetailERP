@@ -1,0 +1,12 @@
+<section class="tre-page">
+  <tre-page-header title="Invoices" subtitle="Posted invoices at this location" />
+  <form class="tre-row filters" (ngSubmit)="load(0)">
+    <div class="tre-field"><label for="f">From</label><input id="f" name="f" class="tre-input" type="date" [(ngModel)]="from"></div>
+    <div class="tre-field"><label for="t">To</label><input id="t" name="t" class="tre-input" type="date" [(ngModel)]="to"></div>
+    <button type="submit" class="tre-btn tre-btn--primary">Show</button>
+  </form>
+  <tre-error-banner [error]="error()" />
+  <tre-data-table [columns]="columns" [rows]="page()?.content ?? []" [loading]="loading()" [clickable]="true" (rowClick)="open($event)"
+                  [page]="page()?.page ?? null" [totalPages]="page()?.totalPages ?? null" [totalElements]="page()?.totalElements ?? null"
+                  (pageChange)="load($event)" emptyText="No invoices in this period." />
+</section>

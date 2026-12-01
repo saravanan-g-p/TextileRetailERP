@@ -1,0 +1,49 @@
+<section class="tre-page">
+  @if (detail(); as d) {
+    <tre-page-header [title]="'Request ' + d.request.requestNumber" [subtitle]="locations.label(d.request.requestingLocationId) + ' asks ' + locations.label(d.request.supplyingLocationId)">
+      <a class="tre-btn" routerLink="/inventory/transfers">All transfers</a>
+      @if (d.transferOrderId) { <button type="button" class="tre-btn tre-btn--primary" (click)="openOrder(d.transferOrderId)">Transfer order</button> }
+    </tre-page-header>
+    <tre-error-banner [error]="error()" />
+    <div class="tre-card block">
+      <dl class="tre-kv">
+        <div><dt>Status</dt><dd><tre-status-badge [status]="d.request.status" /></dd></div>
+        <div><dt>Raised</dt><dd>{{ d.request.createdBy }} · {{ d.request.createdAt | treDateTime }}</dd></div>
+        <div><dt>Needed by</dt><dd>{{ d.request.requiredByDate | treDate }}</dd></div>
+        @if (d.request.decidedBy) { <div><dt>Decided</dt><dd>{{ d.request.decidedBy }} · {{ d.request.decidedAt | treDateTime }}</dd></div> }
+        @if (d.request.rejectReason) { <div><dt>Reason</dt><dd>{{ d.request.rejectReason }}</dd></div> }
+        @if (d.request.remarks) { <div><dt>Remarks</dt><dd>{{ d.request.remarks }}</dd></div> }
+      </dl>
+    </div>
+    <div class="tre-card tre-card--flush block">
+      <table class="tre-table">
+        <thead><tr><th scope="col">#</th><th scope="col">Item</th><th scope="col" class="tre-num">Requested</th><th scope="col" class="tre-num">Approved</th></tr></thead>
+        <tbody>
+          @for (l of d.lines; track l.id) {
+            <tr><td>{{ l.lineNo }}</td><td class="tre-mono">{{ l.skuCode }}</td><td class="tre-num">{{ l.requestedQty | qty }}</td>
+              <td class="tre-num">@if (canDecide()) {
+                <input class="tre-input num" type="number" min="0" [max]="l.requestedQty" step="0.001" [name]="'a' + l.id" [(ngModel)]="approved[l.id]" [attr.aria-label]="'Approved quantity for ' + l.skuCode">
+              } @else { {{ l.approvedQty | qty }} }</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (canDecide()) {
+      <div class="tre-card tre-stack actions">
+        <div class="tre-grid-2">
+          <div class="tre-field"><label for="ea">Expected arrival</label><input id="ea" class="tre-input" type="date" name="ea" [(ngModel)]="expectedArrivalDate"></div>
+          <div class="tre-field"><label for="rr">Reason (to reject)</label><input id="rr" class="tre-input" name="rr" [(ngModel)]="rejectReason" maxlength="500"></div>
+        </div>
+        <div class="tre-row">
+          <button type="button" class="tre-btn tre-btn--primary" [disabled]="busy()" (click)="approve()">Approve and create transfer order</button>
+          <button type="button" class="tre-btn tre-btn--danger" [disabled]="busy() || !rejectReason.trim()" (click)="reject()">Reject</button>
+        </div>
+      </div>
+    } @else if (canCancel()) {
+      <div class="tre-row"><button type="button" class="tre-btn tre-btn--danger" [disabled]="busy()" (click)="cancel()">Cancel request</button></div>
+    }
+  } @else {
+    <tre-error-banner [error]="error()" />
+    @if (!error()) { <p class="tre-muted">Loading…</p> }
+  }
+</section>

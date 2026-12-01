@@ -1,0 +1,7 @@
+{
+  "pos-app": "http://localhost:4201/remoteEntry.json",
+  "admin-app": "http://localhost:4202/remoteEntry.json",
+  "masters-app": "http://localhost:4203/remoteEntry.json",
+  "purchase-app": "http://localhost:4204/remoteEntry.json",
+  "inventory-app": "http://localhost:4205/remoteEntry.json"
+}

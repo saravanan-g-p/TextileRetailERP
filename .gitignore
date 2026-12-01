@@ -1,0 +1,35 @@
+# Build output
+target/
+frontend/dist/
+frontend/web/
+frontend/.angular/
+node_modules/
+__pycache__/
+*.class
+
+# Runtime configuration and secrets never belong in the repository (see deployment/configuration-templates/README.md)
+/config/
+*.local.yml
+*.p12
+*.jks
+*.pfx
+*.key
+*.pem
+*.cnf
+.env
+.env.*
+
+# Logs, test output, backups
+/logs/
+*.log
+ui-smoke-shots/
+/backups/
+*.sql.gz
+
+# IDEs and OS files
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

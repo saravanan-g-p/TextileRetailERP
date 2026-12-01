@@ -1,0 +1,13 @@
+@if (error(); as e) {
+  <div class="tre-alert tre-alert--danger" role="alert">
+    <strong>{{ e.detail }}</strong>
+    @if (e.fieldErrors.length) {
+      <ul>
+        @for (f of e.fieldErrors; track f.field) {
+          <li><span class="tre-mono">{{ f.field }}</span>: {{ f.message }}</li>
+        }
+      </ul>
+    }
+    <div class="ref tre-subtle">{{ e.code }}@if (e.correlationId) { · ref {{ e.correlationId }} }</div>
+  </div>
+}

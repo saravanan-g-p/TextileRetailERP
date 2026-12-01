@@ -1,0 +1,3 @@
+.empty { text-align: center; padding: var(--tre-space-8) var(--tre-space-4); display: flex; flex-direction: column; align-items: center; gap: var(--tre-space-2); }
+.mark { width: 44px; height: 44px; border-radius: 12px; background: var(--tre-primary-soft); border: 2px dashed var(--tre-primary); opacity: 0.6; }
+p { margin: 0; max-width: 420px; }

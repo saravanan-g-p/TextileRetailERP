@@ -1,0 +1,98 @@
+<section class="tre-page">
+  <tre-page-header title="Stock adjustments" subtitle="Corrections to stock, each with a reason and a second person's approval">
+    <button *treIfPermission="'INVENTORY_ADJUST_REQUEST'" type="button" class="tre-btn tre-btn--primary" (click)="creating.set(!creating())">New adjustment</button>
+  </tre-page-header>
+  <tre-error-banner [error]="error()" />
+
+  @if (creating()) {
+    <div class="tre-card tre-stack block">
+      <div class="tre-card__title">New adjustment</div>
+      <div class="tre-grid-3">
+        <div class="tre-field"><label for="al">Location</label>
+          <select id="al" class="tre-select" name="al" [(ngModel)]="locationId">
+            <option [ngValue]="null">Choose…</option>
+            @for (l of locations.all(); track l.id) { @if (l.locationType !== 'HEAD_OFFICE' && session.canUseLocation(l.id)) { <option [ngValue]="l.id">{{ l.code }} · {{ l.name }}</option> } }
+          </select></div>
+        <div class="tre-field"><label for="ar">Reason</label>
+          <select id="ar" class="tre-select" name="ar" [(ngModel)]="reasonCode">
+            <option value="">Choose…</option>
+            @for (r of reasonCodes(); track r.code) { <option [value]="r.code">{{ r.description }}</option> }
+          </select></div>
+        <div class="tre-field"><label for="at">Details</label><input id="at" class="tre-input" name="at" [(ngModel)]="reasonText" maxlength="500"></div>
+      </div>
+      <tre-item-picker (picked)="add($event)" />
+      <div class="tre-table-wrap">
+        <table class="tre-table">
+          <thead><tr><th scope="col">Item</th><th scope="col">Zone</th><th scope="col">Direction</th><th scope="col" class="tre-num">Quantity</th><th scope="col" class="tre-num">Unit cost (IN)</th><th scope="col">Roll</th><th scope="col"><span class="tre-sr-only">Remove</span></th></tr></thead>
+          <tbody>
+            @for (l of lines(); track $index; let i = $index) {
+              <tr>
+                <td><span class="tre-mono">{{ l.item.skuCode }}</span></td>
+                <td><select class="tre-select" [name]="'z' + i" [(ngModel)]="l.zone" aria-label="Zone">@for (z of zones; track z) { <option [value]="z">{{ z.replace('_', ' ').toLowerCase() }}</option> }</select></td>
+                <td><select class="tre-select" [name]="'d' + i" [(ngModel)]="l.direction" aria-label="Direction"><option value="OUT">Remove</option><option value="IN">Add</option></select></td>
+                <td class="tre-num"><input class="tre-input num" type="number" min="0.001" step="0.001" [name]="'q' + i" [(ngModel)]="l.quantity" aria-label="Quantity"></td>
+                <td class="tre-num">@if (l.direction === 'IN') { <input class="tre-input num" type="number" min="0" step="0.0001" [name]="'c' + i" [(ngModel)]="l.unitCost" aria-label="Unit cost" placeholder="average"> }</td>
+                <td>@if (l.item.trackingType === 'ROLL') { <input class="tre-input tre-mono" [name]="'r' + i" [(ngModel)]="l.rollBarcode" aria-label="Roll barcode" placeholder="Roll barcode"> }</td>
+                <td><button type="button" class="tre-btn tre-btn--sm tre-btn--ghost" (click)="remove(i)">Remove</button></td>
+              </tr>
+            } @empty { <tr><td colspan="7" class="tre-muted">Scan or type the items to adjust.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+      <div class="tre-row"><button type="button" class="tre-btn tre-btn--primary" [disabled]="busy() || !ready()" (click)="create()">Send for approval</button>
+        <button type="button" class="tre-btn" (click)="creating.set(false)">Cancel</button></div>
+    </div>
+  }
+
+  <div class="tre-row filters">
+    <select class="tre-select" name="st" [(ngModel)]="status" (ngModelChange)="load(0)" aria-label="Status">
+      <option value="">Any status</option><option value="PENDING_APPROVAL">Waiting for approval</option><option value="POSTED">Posted</option><option value="REJECTED">Rejected</option>
+    </select>
+  </div>
+
+  <div class="split">
+    <div class="tre-card tre-card--flush">
+      <table class="tre-table">
+        <thead><tr><th scope="col">Adjustment</th><th scope="col">Location</th><th scope="col">Reason</th><th scope="col" class="tre-num">Net value</th><th scope="col">Requested</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          @for (a of page()?.content ?? []; track a.id) {
+            <tr class="is-clickable" [class.is-selected]="detail()?.adjustment?.id === a.id" tabindex="0" (click)="open(a)" (keydown.enter)="open(a)">
+              <td class="tre-mono">{{ a.adjustmentNumber }}</td><td>{{ locations.label(a.locationId) }}</td><td>{{ a.reasonCode.replaceAll('_', ' ').toLowerCase() }}</td>
+              <td class="tre-num">{{ a.netValue | inr }}</td><td>{{ a.requestedBy }} <span class="tre-subtle">{{ a.createdAt | treDateTime }}</span></td><td><tre-status-badge [status]="a.status" /></td></tr>
+          } @empty { <tr><td colspan="6" class="tre-muted">No adjustments.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+    @if (detail(); as d) {
+      <aside class="tre-card tre-stack">
+        <div class="tre-row"><div class="tre-card__title">{{ d.adjustment.adjustmentNumber }}</div><span class="tre-spacer"></span><tre-status-badge [status]="d.adjustment.status" /></div>
+        <dl class="tre-kv">
+          <div><dt>Location</dt><dd>{{ locations.label(d.adjustment.locationId) }}</dd></div>
+          <div><dt>Reason</dt><dd>{{ d.adjustment.reasonCode }} {{ d.adjustment.reasonText }}</dd></div>
+          <div><dt>Net value</dt><dd>{{ d.adjustment.netValue | inr }} (gross {{ d.grossValue | inr }})</dd></div>
+          @if (d.adjustment.approvedBy) { <div><dt>Decided by</dt><dd>{{ d.adjustment.approvedBy }} · {{ d.adjustment.approvedAt | treDateTime }}</dd></div> }
+        </dl>
+        <table class="tre-table">
+          <thead><tr><th scope="col">Item</th><th scope="col">Zone</th><th scope="col" class="tre-num">Qty</th><th scope="col" class="tre-num">Value</th></tr></thead>
+          <tbody>
+            @for (l of d.lines; track l.id) {
+              <tr><td class="tre-mono">{{ l.skuCode }}{{ l.rollBarcode ? ' · ' + l.rollBarcode : '' }}</td><td>{{ l.zone.toLowerCase() }}</td>
+                <td class="tre-num">{{ l.direction === 'OUT' ? '−' : '+' }}{{ l.quantity | qty }}</td><td class="tre-num">{{ l.lineValue | inr }}</td></tr>
+            }
+          </tbody>
+        </table>
+        @if (d.adjustment.status === 'PENDING_APPROVAL' && session.has('INVENTORY_ADJUST_APPROVE')) {
+          @if (d.adjustment.requestedBy === session.user()?.username) {
+            <div class="tre-alert tre-alert--info">You requested this adjustment; another approver must decide it.</div>
+          } @else {
+            <div class="tre-field"><label for="cm">Comment</label><input id="cm" class="tre-input" name="cm" [(ngModel)]="comment" maxlength="500"></div>
+            <div class="tre-row">
+              <button type="button" class="tre-btn tre-btn--primary" [disabled]="busy()" (click)="decide(true)">Approve and post</button>
+              <button type="button" class="tre-btn tre-btn--danger" [disabled]="busy()" (click)="decide(false)">Reject</button>
+            </div>
+          }
+        }
+      </aside>
+    }
+  </div>
+</section>

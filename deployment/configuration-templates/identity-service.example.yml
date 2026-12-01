@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    password: "<IDENTITY_DB_APP_PASSWORD>"
+  flyway:
+    password: "<IDENTITY_DB_MIGRATOR_PASSWORD>"
+tre:
+  identity:
+    signing:
+      keystore-path: C:/tre/config/keys/jwt-signing.p12
+      keystore-password: "<JWT_KEYSTORE_PASSWORD>"
+    gateway-client:
+      client-secret: "<GATEWAY_CLIENT_SECRET>"
+    bootstrap-admin:
+      # Used only when the database has no users yet. The administrator must change it at first sign-in.
+      # Remove this value after the first sign-in.
+      password: "<FIRST_ADMIN_TEMPORARY_PASSWORD>"

@@ -1,0 +1,4 @@
+:host { display: block; }
+.tre-table-wrap { max-height: 68vh; }
+.empty { text-align: center; padding: var(--tre-space-8) var(--tre-space-4); color: var(--tre-text-subtle); }
+.pager { display: flex; align-items: center; gap: var(--tre-space-2); padding: var(--tre-space-2) var(--tre-space-3); border-top: 1px solid var(--tre-border); }

@@ -1,0 +1,64 @@
+<section class="tre-page">
+  <tre-page-header title="Receive goods" [subtitle]="order() ? (order()!.order.poNumber + ' · ' + order()!.vendorName + ' · into ' + locations.label(order()!.order.shipToLocationId)) : null">
+    @if (order()) { <a class="tre-btn" [routerLink]="['/purchase/orders', order()!.order.id]">Back to order</a> }
+  </tre-page-header>
+  <tre-error-banner [error]="error()" />
+
+  @if (order()) {
+    <div class="tre-card block">
+      <div class="tre-grid-3">
+        <div class="tre-field"><label for="rd">Received on</label><input id="rd" class="tre-input" type="date" name="rd" [(ngModel)]="receivedDate"></div>
+        <div class="tre-field"><label for="cn">Vendor challan no.</label><input id="cn" class="tre-input" name="cn" [(ngModel)]="vendorChallanNo" maxlength="40"></div>
+        <div class="tre-field"><label for="cd">Challan date</label><input id="cd" class="tre-input" type="date" name="cd" [(ngModel)]="vendorChallanDate"></div>
+        <div class="tre-field"><label for="vi">Vendor invoice no.</label><input id="vi" class="tre-input" name="vi" [(ngModel)]="vendorInvoiceNo" maxlength="40"></div>
+        <div class="tre-field"><label for="vn">Vehicle no.</label><input id="vn" class="tre-input" name="vn" [(ngModel)]="vehicleNo" maxlength="20"></div>
+      </div>
+    </div>
+
+    @for (r of lines(); track r.line.id) {
+      <div class="tre-card tre-stack line">
+        <div class="tre-row">
+          <strong>{{ r.line.lineNo }}. {{ r.item?.skuCode }}</strong><span class="tre-muted">{{ r.item?.productName }}</span>
+          <span class="tre-spacer"></span>
+          <span class="tre-muted">Open {{ r.open | qty }} {{ r.line.stockUomCode }} of {{ r.line.stockQty | qty }}</span>
+        </div>
+        @if (!isRoll(r)) {
+          <div class="tre-field qty">
+            <label [for]="'q' + r.line.id">Received ({{ r.line.txnUomCode }})</label>
+            <input [id]="'q' + r.line.id" class="tre-input" type="number" min="0" step="1" [name]="'q' + r.line.id" [(ngModel)]="r.qty">
+            @if (r.line.conversionFactor !== 1) { <span class="tre-hint">1 {{ r.line.txnUomCode }} = {{ r.line.conversionFactor }} {{ r.line.stockUomCode }}</span> }
+          </div>
+        } @else {
+          <table class="tre-table rolls">
+            <thead><tr><th scope="col">Roll</th><th scope="col">Vendor ref</th><th scope="col">Labelled (m)</th><th scope="col">Measured (m)</th><th scope="col">Width (cm)</th><th scope="col">Remarks</th><th scope="col"><span class="tre-sr-only">Remove</span></th></tr></thead>
+            <tbody>
+              @for (x of r.rolls; track $index; let i = $index) {
+                <tr>
+                  <td>{{ i + 1 }}</td>
+                  <td><input class="tre-input" [name]="'vr' + r.line.id + '_' + i" [(ngModel)]="x.vendorRollRef" maxlength="40" aria-label="Vendor roll reference"></td>
+                  <td><input class="tre-input" type="number" min="0.001" step="0.001" [name]="'ll' + r.line.id + '_' + i" [(ngModel)]="x.labelledLength" aria-label="Labelled length"></td>
+                  <td><input class="tre-input" type="number" min="0.001" step="0.001" [name]="'ml' + r.line.id + '_' + i" [(ngModel)]="x.measuredLength" aria-label="Measured length"></td>
+                  <td><input class="tre-input" type="number" min="1" step="0.1" [name]="'w' + r.line.id + '_' + i" [(ngModel)]="x.widthCm" aria-label="Width"></td>
+                  <td><input class="tre-input" [name]="'rm' + r.line.id + '_' + i" [(ngModel)]="x.remarks" maxlength="300" aria-label="Remarks"></td>
+                  <td><button type="button" class="tre-btn tre-btn--sm tre-btn--ghost" (click)="removeRoll(r, i)">Remove</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <div class="tre-row">
+            <button type="button" class="tre-btn tre-btn--sm" (click)="addRoll(r)">Add roll</button>
+            <span class="tre-muted">{{ r.rolls.length }} roll(s), measured total {{ rollTotal(r) | qty }} m</span>
+          </div>
+          <span class="tre-hint">A measured length outside the order's tolerance needs a remark and over-receipt approval rights.</span>
+        }
+      </div>
+    } @empty {
+      <div class="tre-alert tre-alert--info">Nothing is left to receive on this order.</div>
+    }
+
+    <div class="tre-row">
+      <span class="tre-spacer"></span>
+      <button type="button" class="tre-btn tre-btn--primary tre-btn--lg" [disabled]="busy() || !ready()" (click)="post()">Post goods receipt</button>
+    </div>
+  }
+</section>

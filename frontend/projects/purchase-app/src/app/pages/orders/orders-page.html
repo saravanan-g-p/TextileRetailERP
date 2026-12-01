@@ -1,0 +1,42 @@
+<section class="tre-page">
+  <tre-page-header title="Purchase orders" subtitle="Draft, approve and track orders to vendors">
+    <a *treIfPermission="'PURCHASE_PO_CREATE'" class="tre-btn tre-btn--primary" routerLink="/purchase/orders/new">New order</a>
+  </tre-page-header>
+  <tre-error-banner [error]="error()" />
+
+  <form class="tre-row filters" (ngSubmit)="load(0)">
+    <select class="tre-select" name="st" [(ngModel)]="status" aria-label="Status">
+      <option value="">Any status</option>
+      @for (s of statuses; track s) { <option [value]="s">{{ label(s) }}</option> }
+    </select>
+    <select class="tre-select" name="loc" [(ngModel)]="shipTo" aria-label="Ship to">
+      <option [ngValue]="null">Any delivery location</option>
+      @for (l of locations.all(); track l.id) { <option [ngValue]="l.id">{{ l.code }} · {{ l.name }}</option> }
+    </select>
+    <button type="submit" class="tre-btn">Filter</button>
+  </form>
+
+  <div class="tre-card tre-card--flush">
+    <table class="tre-table">
+      <thead><tr><th scope="col">PO</th><th scope="col">Date</th><th scope="col">Deliver to</th><th scope="col">Expected</th><th scope="col" class="tre-num">Total</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        @for (o of page()?.content ?? []; track o.id) {
+          <tr class="is-clickable" tabindex="0" (click)="open(o)" (keydown.enter)="open(o)">
+            <td class="tre-mono">{{ o.poNumber ?? 'Draft #' + o.id }}</td><td>{{ o.poDate | treDate }}</td>
+            <td>{{ locations.label(o.shipToLocationId) }}</td><td>{{ o.expectedDate | treDate }}</td>
+            <td class="tre-num">{{ o.grandTotal | inr }}</td><td><tre-status-badge [status]="o.status" /></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="tre-muted">No purchase orders match.</td></tr>
+        }
+      </tbody>
+    </table>
+    @if ((page()?.totalPages ?? 0) > 1) {
+      <div class="tre-row pager">
+        <button type="button" class="tre-btn tre-btn--sm" [disabled]="page()!.page === 0" (click)="load(page()!.page - 1)">Previous</button>
+        <span class="tre-muted">Page {{ page()!.page + 1 }} of {{ page()!.totalPages }}</span>
+        <button type="button" class="tre-btn tre-btn--sm" [disabled]="page()!.page + 1 >= page()!.totalPages" (click)="load(page()!.page + 1)">Next</button>
+      </div>
+    }
+  </div>
+</section>

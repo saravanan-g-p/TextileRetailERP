@@ -1,0 +1,95 @@
+# sales-service: safe defaults only. Secrets come from ${TRE_CONFIG_DIR}/sales-service.yml
+# or environment variables (deployment/configuration-templates/sales-service.example.yml).
+spring:
+  application:
+    name: sales-service
+  config:
+    import:
+      - optional:file:${TRE_CONFIG_DIR:C:/tre/config}/application-common.yml
+      - optional:file:${TRE_CONFIG_DIR:C:/tre/config}/sales-service.yml
+  datasource:
+    url: jdbc:mysql://${TRE_DB_HOST:localhost}:${TRE_DB_PORT:3306}/tre_sales?preserveInstants=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&sslMode=${TRE_DB_SSL_MODE:PREFERRED}
+    username: ${TRE_SALES_DB_APP_USER:tre_sales_app}
+    password: ${TRE_SALES_DB_APP_PASSWORD:}
+    hikari:
+      maximum-pool-size: 20
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+  flyway:
+    # Migrations run as the DDL user; the application runs as the DML-only user (DEC-T30).
+    user: ${TRE_SALES_DB_MIGRATOR_USER:tre_sales_migrator}
+    password: ${TRE_SALES_DB_MIGRATOR_PASSWORD:}
+    validate-on-migrate: true
+  kafka:
+    bootstrap-servers: ${TRE_KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      # New consumer groups start at the oldest retained event, so nothing published before a service's first start
+      # is lost; every consumer is idempotent (processed_event), so a replay is harmless. Topics are created by the
+      # publishing service (or scripts/kafka-create-topics) with their full partition count; a consumer never
+      # auto-creates one (an auto-created 1-partition topic hid events on the other partitions for minutes).
+      auto-offset-reset: earliest
+      properties:
+        allow.auto.create.topics: false
+        metadata.max.age.ms: 60000
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 120000
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Tokens are validated locally against the cached JWK set; identity-service is not called per request.
+          issuer-uri: ${TRE_ISSUER_URI:http://localhost:9000}
+          jwk-set-uri: ${TRE_JWK_SET_URI:http://localhost:9000/oauth2/jwks}
+  threads:
+    virtual:
+      enabled: true
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            # Bounded waits for catalog / inventory calls; RemoteCalls adds the circuit breaker and retries.
+            connect-timeout: 2000
+            read-timeout: 5000
+            logger-level: basic
+
+server:
+  port: 8105
+  forward-headers-strategy: framework
+
+tre:
+  reference-data:
+    enabled: true   # ref_location / ref_setting copies from organization-service
+  sales:
+    topic-partitions: 6
+    topic-replicas: ${TRE_KAFKA_REPLICAS:1}
+    # Draft bills with no activity for this long are abandoned and their stock reservations released.
+    abandon-after: PT60M
+    abandon-interval: PT5M
+    max-lines-per-bill: 200
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${TRE_EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: false
+    instance-id: ${spring.application.name}:${server.port}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

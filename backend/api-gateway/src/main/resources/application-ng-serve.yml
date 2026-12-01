@@ -1,0 +1,89 @@
+# Profile "ng-serve": frontend development with live reload. Start the gateway with
+#   --spring.profiles.active=dev,ng-serve
+# and run the shell and remotes with `npm start` / `npm run start:<app>` (ports 4200-4205). The gateway still keeps
+# everything on one origin (http://localhost:8080), so cookies, CSRF and OIDC redirects behave as in production.
+# Without this profile the gateway serves the built web tree from TRE_WEB_ORIGIN (default http://localhost:8090).
+# Spring replaces a list from another profile as a whole, so this file repeats the API routes from application.yml.
+spring:
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: identity-api
+              uri: lb://identity-service
+              predicates:
+                - Path=/api/identity/**
+              filters:
+                - StripPrefix=2
+                - TokenRelay=
+            - id: organization-api
+              uri: lb://organization-service
+              predicates:
+                - Path=/api/organization/**
+              filters:
+                - StripPrefix=2
+                - TokenRelay=
+            - id: catalog-api
+              uri: lb://catalog-service
+              predicates:
+                - Path=/api/catalog/**
+              filters:
+                - StripPrefix=2
+                - TokenRelay=
+            - id: purchase-api
+              uri: lb://purchase-service
+              predicates:
+                - Path=/api/purchase/**
+              filters:
+                - StripPrefix=2
+                - TokenRelay=
+            - id: inventory-api
+              uri: lb://inventory-service
+              predicates:
+                - Path=/api/inventory/**
+              filters:
+                - StripPrefix=2
+                - TokenRelay=
+            - id: sales-api
+              uri: lb://sales-service
+              predicates:
+                - Path=/api/sales/**
+              filters:
+                - StripPrefix=2
+                - TokenRelay=
+            - id: remote-admin
+              uri: http://localhost:4201
+              predicates:
+                - Path=/remotes/admin/**
+              filters:
+                - StripPrefix=2
+            - id: remote-masters
+              uri: http://localhost:4202
+              predicates:
+                - Path=/remotes/masters/**
+              filters:
+                - StripPrefix=2
+            - id: remote-purchase
+              uri: http://localhost:4203
+              predicates:
+                - Path=/remotes/purchase/**
+              filters:
+                - StripPrefix=2
+            - id: remote-inventory
+              uri: http://localhost:4204
+              predicates:
+                - Path=/remotes/inventory/**
+              filters:
+                - StripPrefix=2
+            - id: remote-pos
+              uri: http://localhost:4205
+              predicates:
+                - Path=/remotes/pos/**
+              filters:
+                - StripPrefix=2
+            - id: web-shell
+              uri: http://localhost:4200
+              predicates:
+                - Path=/**
+              order: 1000

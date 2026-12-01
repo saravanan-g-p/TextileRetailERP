@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in · Textile Retail ERP</title>
+    <link rel="stylesheet" th:href="@{/css/identity.css}">
+</head>
+<body>
+<main class="auth">
+    <section class="card" aria-labelledby="title">
+        <div class="brand"><span class="mark" aria-hidden="true">T</span><span>Textile Retail ERP</span></div>
+        <h1 id="title">Sign in</h1>
+        <p class="hint">Use your staff login. Your account locks for a while after repeated wrong passwords.</p>
+
+        <div class="alert error" role="alert" th:if="${param.error}">
+            <span th:if="${session['SPRING_SECURITY_LAST_EXCEPTION'] != null and session['SPRING_SECURITY_LAST_EXCEPTION'].class.simpleName == 'LockedException'}">
+                This account is locked. Try again later or ask your administrator.</span>
+            <span th:if="${session['SPRING_SECURITY_LAST_EXCEPTION'] != null and session['SPRING_SECURITY_LAST_EXCEPTION'].class.simpleName == 'DisabledException'}">
+                This account is disabled. Ask your administrator.</span>
+            <span th:unless="${session['SPRING_SECURITY_LAST_EXCEPTION'] != null and (session['SPRING_SECURITY_LAST_EXCEPTION'].class.simpleName == 'LockedException' or session['SPRING_SECURITY_LAST_EXCEPTION'].class.simpleName == 'DisabledException')}">
+                Username or password is not correct.</span>
+        </div>
+        <div class="alert info" role="status" th:if="${param.logout}">You have signed out.</div>
+
+        <form method="post" th:action="@{/login}" autocomplete="on">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" autocomplete="username" required autofocus
+                   autocapitalize="none" spellcheck="false" maxlength="60">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+            <button type="submit">Sign in</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

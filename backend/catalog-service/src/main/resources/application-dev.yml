@@ -1,0 +1,6 @@
+# Development profile: Swagger UI on.
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

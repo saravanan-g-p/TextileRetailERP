@@ -1,0 +1,4 @@
+.block { margin-bottom: var(--tre-space-4); }
+.nowrap { flex-wrap: nowrap; }
+.nowrap .tre-input { flex: 1; }
+.num { width: 120px; text-align: right; }

@@ -1,0 +1,72 @@
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "paths": {
+      "@tre/platform": ["./projects/platform/src/public-api.ts"]
+    },
+    "target": "ES2022",
+    "module": "preserve"
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./projects/shell/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/shell/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/pos-app/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/pos-app/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/admin-app/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/admin-app/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/masters-app/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/masters-app/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/purchase-app/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/purchase-app/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/inventory-app/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/inventory-app/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/platform/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/platform/tsconfig.spec.json"
+    }
+  ]
+}

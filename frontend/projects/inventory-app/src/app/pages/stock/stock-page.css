@@ -1,0 +1,4 @@
+.block { margin-bottom: var(--tre-space-4); }
+.block .tre-row { align-items: end; }
+.zero { gap: var(--tre-space-2); padding-bottom: var(--tre-space-2); }
+.pager { padding: var(--tre-space-3); justify-content: flex-end; }

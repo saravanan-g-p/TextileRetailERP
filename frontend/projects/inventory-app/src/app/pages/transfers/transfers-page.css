@@ -1,0 +1,9 @@
+.block { margin-bottom: var(--tre-space-4); }
+.num { width: 120px; text-align: right; }
+.tabs { display: flex; align-items: center; gap: var(--tre-space-1); border-bottom: 1px solid var(--tre-border); margin-bottom: var(--tre-space-3); flex-wrap: wrap; }
+.tab {
+  border: 0; background: none; font: inherit; padding: var(--tre-space-2) var(--tre-space-3); cursor: pointer; color: var(--tre-text-muted);
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tab.on { color: var(--tre-primary); border-bottom-color: var(--tre-primary); font-weight: 600; }
+.tab:focus-visible { outline: 2px solid var(--tre-primary); outline-offset: -2px; }

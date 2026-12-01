@@ -1,0 +1,114 @@
+<section class="tre-page">
+  <tre-page-header title="Transfers" subtitle="Requests, transfer orders and discrepancies between locations">
+    <button *treIfPermission="'TRANSFER_REQUEST'" type="button" class="tre-btn tre-btn--primary" (click)="creating.set(!creating())">Request stock</button>
+  </tre-page-header>
+  <tre-error-banner [error]="error()" />
+
+  @if (creating()) {
+    <div class="tre-card tre-stack block">
+      <div class="tre-card__title">Request stock</div>
+      <div class="tre-grid-3">
+        <div class="tre-field"><label for="rq">For</label>
+          <select id="rq" class="tre-select" name="rq" [(ngModel)]="requestingLocationId">
+            <option [ngValue]="null">Choose…</option>
+            @for (l of stockLocations(); track l.id) { @if (session.canUseLocation(l.id)) { <option [ngValue]="l.id">{{ l.code }} · {{ l.name }}</option> } }
+          </select></div>
+        <div class="tre-field"><label for="sp">From</label>
+          <select id="sp" class="tre-select" name="sp" [(ngModel)]="supplyingLocationId">
+            <option [ngValue]="null">Central warehouse</option>
+            @for (l of stockLocations(); track l.id) { <option [ngValue]="l.id">{{ l.code }} · {{ l.name }}</option> }
+          </select></div>
+        <div class="tre-field"><label for="rb">Needed by</label><input id="rb" class="tre-input" type="date" name="rb" [(ngModel)]="requiredByDate"></div>
+      </div>
+      <div class="tre-field"><label for="rr">Remarks</label><input id="rr" class="tre-input" name="rr" [(ngModel)]="remarks" maxlength="1000"></div>
+      <tre-item-picker (picked)="addLine($event)" />
+      <table class="tre-table">
+        <thead><tr><th scope="col">Item</th><th scope="col" class="tre-num">Quantity</th><th scope="col"><span class="tre-sr-only">Remove</span></th></tr></thead>
+        <tbody>
+          @for (l of newLines(); track l.item.variantId; let i = $index) {
+            <tr><td><span class="tre-mono">{{ l.item.skuCode }}</span> {{ l.item.productName }}</td>
+              <td class="tre-num"><input class="tre-input num" type="number" [min]="l.item.uomDecimals ? 0.001 : 1" [step]="l.item.uomDecimals ? 0.001 : 1" [name]="'q' + i" [(ngModel)]="l.quantity" aria-label="Quantity"> {{ l.item.stockUom }}</td>
+              <td><button type="button" class="tre-btn tre-btn--sm tre-btn--ghost" (click)="removeLine(i)">Remove</button></td></tr>
+          } @empty { <tr><td colspan="3" class="tre-muted">Scan or type the items you need.</td></tr> }
+        </tbody>
+      </table>
+      <div class="tre-row"><button type="button" class="tre-btn tre-btn--primary" [disabled]="busy() || !requestReady()" (click)="createRequest()">Send request</button>
+        <button type="button" class="tre-btn" (click)="creating.set(false)">Cancel</button></div>
+    </div>
+  }
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" class="tab" [class.on]="tab() === 'requests'" [attr.aria-selected]="tab() === 'requests'" (click)="switch('requests')">Requests</button>
+    <button type="button" role="tab" class="tab" [class.on]="tab() === 'orders'" [attr.aria-selected]="tab() === 'orders'" (click)="switch('orders')">Transfer orders</button>
+    <button type="button" role="tab" class="tab" [class.on]="tab() === 'discrepancies'" [attr.aria-selected]="tab() === 'discrepancies'" (click)="switch('discrepancies')">Discrepancies</button>
+    <span class="tre-spacer"></span>
+    <select class="tre-select" name="st" [(ngModel)]="status" (ngModelChange)="load(0)" aria-label="Status">
+      <option value="">Any status</option>
+      @switch (tab()) {
+        @case ('requests') { @for (s of ['SUBMITTED', 'APPROVED', 'PARTIALLY_APPROVED', 'FULFILLED', 'REJECTED', 'CANCELLED']; track s) { <option [value]="s">{{ words(s) }}</option> } }
+        @case ('orders') { @for (s of ['APPROVED', 'PARTIALLY_DISPATCHED', 'DISPATCHED', 'RECEIVED', 'RECEIVED_WITH_DISCREPANCY', 'RECONCILED', 'CANCELLED']; track s) { <option [value]="s">{{ words(s) }}</option> } }
+        @case ('discrepancies') { <option value="OPEN">open</option> }
+      }
+    </select>
+  </div>
+
+  <div class="tre-card tre-card--flush" role="tabpanel">
+    @switch (tab()) {
+      @case ('requests') {
+        <table class="tre-table">
+          <thead><tr><th scope="col">Request</th><th scope="col">For</th><th scope="col">From</th><th scope="col">Needed by</th><th scope="col">Raised</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            @for (r of requests()?.content ?? []; track r.id) {
+              <tr class="is-clickable" tabindex="0" (click)="openRequest(r)" (keydown.enter)="openRequest(r)">
+                <td class="tre-mono">{{ r.requestNumber }}</td><td>{{ locations.label(r.requestingLocationId) }}</td><td>{{ locations.label(r.supplyingLocationId) }}</td>
+                <td>{{ r.requiredByDate | treDate }}</td><td>{{ r.createdBy }} <span class="tre-subtle">{{ r.createdAt | treDateTime }}</span></td><td><tre-status-badge [status]="r.status" /></td></tr>
+            } @empty { <tr><td colspan="6" class="tre-muted">No requests.</td></tr> }
+          </tbody>
+        </table>
+      }
+      @case ('orders') {
+        <table class="tre-table">
+          <thead><tr><th scope="col">Transfer</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Expected</th><th scope="col">Approved</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            @for (o of orders()?.content ?? []; track o.id) {
+              <tr class="is-clickable" tabindex="0" (click)="openOrder(o)" (keydown.enter)="openOrder(o)">
+                <td class="tre-mono">{{ o.transferNumber }}</td><td>{{ locations.label(o.fromLocationId) }}</td><td>{{ locations.label(o.toLocationId) }}</td>
+                <td>{{ o.expectedArrivalDate | treDate }}</td><td>{{ o.approvedBy }} <span class="tre-subtle">{{ o.approvedAt | treDateTime }}</span></td><td><tre-status-badge [status]="o.status" /></td></tr>
+            } @empty { <tr><td colspan="6" class="tre-muted">No transfer orders.</td></tr> }
+          </tbody>
+        </table>
+      }
+      @case ('discrepancies') {
+        <table class="tre-table">
+          <thead><tr><th scope="col">Transfer</th><th scope="col">Item</th><th scope="col">Type</th><th scope="col" class="tre-num">Quantity</th><th scope="col" class="tre-num">Value at cost</th><th scope="col">Recorded</th><th scope="col">Status</th><th scope="col"><span class="tre-sr-only">Action</span></th></tr></thead>
+          <tbody>
+            @for (d of discrepancies(); track d.id) {
+              <tr><td class="tre-mono">{{ d.transferNumber }}</td><td>{{ catalog.label(d.variantId) }}</td><td>{{ words(d.discrepancyType) }}</td>
+                <td class="tre-num">{{ d.quantity | qty }}</td><td class="tre-num">{{ d.valueAtCost | inr }}</td><td>{{ d.recordedAt | treDateTime }}</td>
+                <td><tre-status-badge [status]="d.status" />@if (d.resolutionReasonCode) { <div class="tre-subtle">{{ words(d.resolutionReasonCode) }}: {{ d.resolutionNote }}</div> }</td>
+                <td>@if (d.status === 'OPEN') { <button *treIfPermission="'TRANSFER_DISCREPANCY_RESOLVE'" type="button" class="tre-btn tre-btn--sm" (click)="startResolve(d)">Resolve</button> }</td></tr>
+            } @empty { <tr><td colspan="8" class="tre-muted">No discrepancies.</td></tr> }
+          </tbody>
+        </table>
+      }
+    }
+  </div>
+
+  @if (resolving(); as d) {
+    <div class="tre-dialog-backdrop" (click)="resolving.set(null)"></div>
+    <div class="tre-dialog" role="dialog" aria-modal="true" aria-labelledby="rs-title">
+      <h2 id="rs-title" class="tre-dialog__title">Resolve {{ words(d.discrepancyType) }} on {{ d.transferNumber }}</h2>
+      <p class="tre-muted">{{ catalog.label(d.variantId) }}: {{ d.quantity | qty }} worth {{ d.valueAtCost | inr }} at cost.</p>
+      <div class="tre-field"><label for="rz">Resolution</label>
+        <select id="rz" class="tre-select" name="rz" [(ngModel)]="resolution">
+          <option value="">Choose…</option>
+          @for (r of resolutions; track r) { <option [value]="r">{{ words(r) }}</option> }
+        </select></div>
+      <div class="tre-field"><label for="rn">Note</label><textarea id="rn" class="tre-textarea" rows="3" name="rn" [(ngModel)]="resolutionNote" maxlength="500"></textarea></div>
+      <div class="tre-dialog__actions">
+        <button type="button" class="tre-btn" (click)="resolving.set(null)">Cancel</button>
+        <button type="button" class="tre-btn tre-btn--primary" [disabled]="!resolution || !resolutionNote.trim()" (click)="resolve()">Resolve</button>
+      </div>
+    </div>
+  }
+</section>

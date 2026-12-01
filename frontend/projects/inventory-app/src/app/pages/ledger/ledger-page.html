@@ -1,0 +1,51 @@
+<section class="tre-page">
+  <tre-page-header title="Stock ledger" subtitle="Every stock movement and the document behind it" />
+  <tre-error-banner [error]="error()" />
+
+  <form class="tre-card tre-stack block" (ngSubmit)="load(0)">
+    <div class="tre-row bottom">
+      <div class="tre-field"><label for="loc">Location</label>
+        <select id="loc" class="tre-select" name="loc" [(ngModel)]="locationId">
+          <option [ngValue]="null">All my locations</option>
+          @for (l of locations.all(); track l.id) { <option [ngValue]="l.id">{{ l.code }} · {{ l.name }}</option> }
+        </select></div>
+      <div class="tre-field"><label for="dt">Document</label>
+        <select id="dt" class="tre-select" name="dt" [(ngModel)]="docType">
+          <option value="">Any</option>
+          @for (t of docTypes; track t) { <option [value]="t">{{ t.replaceAll('_', ' ').toLowerCase() }}</option> }
+        </select></div>
+      <div class="tre-field"><label for="fr">From</label><input id="fr" class="tre-input" type="date" name="fr" [(ngModel)]="from"></div>
+      <div class="tre-field"><label for="to">To</label><input id="to" class="tre-input" type="date" name="to" [(ngModel)]="to"></div>
+      <button type="submit" class="tre-btn">Show</button>
+    </div>
+    <div class="tre-row">
+      <tre-item-picker label="Only this item" (picked)="pick($event)" />
+      @if (item(); as it) { <span class="tre-badge tre-badge--pending">{{ it.skuCode }}</span> <button type="button" class="tre-btn tre-btn--sm tre-btn--ghost" (click)="clearItem()">All items</button> }
+    </div>
+  </form>
+
+  <div class="tre-card tre-card--flush">
+    <div class="tre-table-wrap">
+      <table class="tre-table">
+        <thead><tr><th scope="col">Date</th><th scope="col">Movement</th><th scope="col">Item</th><th scope="col">From</th><th scope="col">To</th><th scope="col" class="tre-num">Quantity</th><th scope="col" class="tre-num">Value</th><th scope="col">Document</th><th scope="col">By</th></tr></thead>
+        <tbody>
+          @for (r of page()?.content ?? []; track r.id) {
+            <tr><td>{{ r.businessDate | treDate }}</td><td>{{ r.movementType.replaceAll('_', ' ').toLowerCase() }}</td><td>{{ catalog.label(r.variantId) }}</td>
+              <td>{{ where(r.fromLocationId, r.fromZone) }}</td><td>{{ where(r.toLocationId, r.toZone) }}</td>
+              <td class="tre-num">{{ r.quantity | qty }} {{ r.stockUomCode }}</td><td class="tre-num">{{ r.totalValue | inr }}</td>
+              <td class="tre-mono">{{ r.sourceDocNumber }}</td><td class="tre-subtle">{{ r.actorId }}</td></tr>
+          } @empty {
+            <tr><td colspan="9" class="tre-muted">No movements in this period.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if ((page()?.totalPages ?? 0) > 1) {
+      <div class="tre-row pager">
+        <button type="button" class="tre-btn tre-btn--sm" [disabled]="page()!.page === 0" (click)="load(page()!.page - 1)">Previous</button>
+        <span class="tre-muted">Page {{ page()!.page + 1 }} of {{ page()!.totalPages }}</span>
+        <button type="button" class="tre-btn tre-btn--sm" [disabled]="page()!.page + 1 >= page()!.totalPages" (click)="load(page()!.page + 1)">Next</button>
+      </div>
+    }
+  </div>
+</section>

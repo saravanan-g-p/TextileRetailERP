@@ -1,0 +1,11 @@
+<div class="tre-field picker">
+  <label for="item-code">{{ label() }}</label>
+  <div class="tre-row row">
+    <input id="item-code" class="tre-input" name="itemCode" [(ngModel)]="code" (keydown.enter)="$event.preventDefault(); find()"
+      placeholder="Scan barcode or type SKU" autocomplete="off" [attr.aria-describedby]="message() ? 'item-msg' : null">
+    <button type="button" class="tre-btn" [disabled]="busy()" (click)="find()">Add</button>
+  </div>
+  @if (message()) {
+    <span id="item-msg" class="tre-error-text" role="alert">{{ message() }}</span>
+  }
+</div>

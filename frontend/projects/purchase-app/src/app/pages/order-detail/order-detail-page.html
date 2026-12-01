@@ -1,0 +1,97 @@
+<section class="tre-page">
+  @if (detail(); as d) {
+    <tre-page-header [title]="d.order.poNumber ?? 'Draft order #' + d.order.id" [subtitle]="d.vendorCode + ' · ' + d.vendorName">
+      <a class="tre-btn" routerLink="/purchase/orders">All orders</a>
+      @if (canReceive()) { <button type="button" class="tre-btn tre-btn--primary" (click)="receive()">Receive goods</button> }
+    </tre-page-header>
+    <tre-error-banner [error]="error()" />
+    @for (w of d.gstWarnings; track w) { <div class="tre-alert tre-alert--warning" role="status">{{ w }}</div> }
+
+    <div class="tre-grid-2 block">
+      <div class="tre-card">
+        <dl class="tre-kv">
+          <div><dt>Status</dt><dd><tre-status-badge [status]="d.order.status" /> <span class="tre-subtle">revision {{ d.order.revisionNo }}</span></dd></div>
+          <div><dt>Order date</dt><dd>{{ d.order.poDate | treDate }}</dd></div>
+          <div><dt>Deliver to</dt><dd>{{ locations.label(d.order.shipToLocationId) }}</dd></div>
+          <div><dt>Expected by</dt><dd>{{ d.order.expectedDate | treDate }}</dd></div>
+          <div><dt>Supply</dt><dd>{{ d.order.supplyType.toLowerCase() }} · state {{ d.order.placeOfSupplyState }} · prices {{ d.order.pricesTaxInclusive ? 'include' : 'exclude' }} GST</dd></div>
+          <div><dt>Payment terms</dt><dd>{{ d.order.paymentTermsDays }} days</dd></div>
+          @if (d.order.remarks) { <div><dt>Remarks</dt><dd>{{ d.order.remarks }}</dd></div> }
+        </dl>
+      </div>
+      <div class="tre-card">
+        <dl class="tre-kv totals">
+          <div><dt>Gross</dt><dd>{{ d.order.grossTotal | inr }}</dd></div>
+          <div><dt>Discount</dt><dd>{{ d.order.discountTotal | inr }}</dd></div>
+          <div><dt>Taxable</dt><dd>{{ d.order.taxableTotal | inr }}</dd></div>
+          @if (d.order.igstTotal > 0) { <div><dt>IGST</dt><dd>{{ d.order.igstTotal | inr }}</dd></div> }
+          @else { <div><dt>CGST + SGST</dt><dd>{{ d.order.cgstTotal | inr }} + {{ d.order.sgstTotal | inr }}</dd></div> }
+          @if (d.order.cessTotal > 0) { <div><dt>Cess</dt><dd>{{ d.order.cessTotal | inr }}</dd></div> }
+          <div><dt>Freight (estimate)</dt><dd>{{ d.order.freightEstimate | inr }}</dd></div>
+          <div class="grand"><dt>Order total</dt><dd>{{ d.order.grandTotal | inr }}</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="tre-card tre-card--flush block">
+      <div class="tre-table-wrap">
+        <table class="tre-table">
+          <thead><tr><th scope="col">#</th><th scope="col">Item</th><th scope="col">HSN</th><th scope="col" class="tre-num">Ordered</th><th scope="col" class="tre-num">Received</th>
+            <th scope="col" class="tre-num">Rate</th><th scope="col" class="tre-num">Disc.</th><th scope="col" class="tre-num">Taxable</th><th scope="col" class="tre-num">GST %</th><th scope="col" class="tre-num">Line total</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            @for (l of d.lines; track l.id) {
+              <tr>
+                <td>{{ l.lineNo }}</td><td>{{ catalog.label(l.variantId) }}</td><td class="tre-mono">{{ l.hsnCode }}</td>
+                <td class="tre-num">{{ l.txnQty | qty }} {{ l.txnUomCode }}</td><td class="tre-num">{{ l.receivedStockQty | qty }} {{ l.stockUomCode }}</td>
+                <td class="tre-num">{{ l.unitPrice | inr }}</td><td class="tre-num">{{ l.discountAmount | inr }}</td><td class="tre-num">{{ l.taxableValue | inr }}</td>
+                <td class="tre-num">{{ l.gstRate }}</td><td class="tre-num">{{ l.lineTotal | inr }}</td><td><tre-status-badge [status]="l.status" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    @if (d.approvals.length) {
+      <div class="tre-card tre-card--flush block">
+        <div class="tre-card__title pad">Approval trail</div>
+        <table class="tre-table">
+          <thead><tr><th scope="col">Step</th><th scope="col">Rule</th><th scope="col">Needs</th><th scope="col" class="tre-num">Amount</th><th scope="col">Requested</th><th scope="col">Decision</th><th scope="col">Comment</th></tr></thead>
+          <tbody>
+            @for (a of d.approvals; track a.id) {
+              <tr><td>{{ a.revisionNo }}.{{ a.stepNo }}</td><td>{{ a.ruleCode }}</td><td>{{ a.requiredRole }}</td><td class="tre-num">{{ a.amount | inr }}</td>
+                <td>{{ a.requestedBy }} <span class="tre-subtle">{{ a.requestedAt | treDateTime }}</span></td>
+                <td>@if (a.decision) { <tre-status-badge [status]="a.decision" /> {{ a.decidedBy }} <span class="tre-subtle">{{ a.decidedAt | treDateTime }}</span> } @else { <span class="tre-muted">waiting</span> }</td>
+                <td>{{ a.comment }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (canSubmit() || canDecide() || canCancel()) {
+      <div class="tre-card tre-stack actions">
+        <div class="tre-field"><label for="cm">Comment</label><input id="cm" class="tre-input" name="cm" [(ngModel)]="comment" maxlength="500"
+          [placeholder]="canDecide() ? 'Required when rejecting' : ''"></div>
+        <div class="tre-row">
+          @if (canSubmit()) { <button type="button" class="tre-btn tre-btn--primary" [disabled]="busy()" (click)="submit()">Submit for approval</button> }
+          @if (canDecide()) {
+            <button type="button" class="tre-btn tre-btn--primary" [disabled]="busy()" (click)="approve()">Approve</button>
+            <button type="button" class="tre-btn tre-btn--danger" [disabled]="busy()" (click)="reject()">Reject</button>
+          }
+          @if (canCancel()) {
+            <span class="tre-spacer"></span>
+            <select class="tre-select" name="cr" [(ngModel)]="cancelReason" aria-label="Cancel reason">
+              <option value="">Cancel reason…</option>
+              @for (r of cancelReasons(); track r.code) { <option [value]="r.code">{{ r.description }}</option> }
+            </select>
+            <button type="button" class="tre-btn tre-btn--danger" [disabled]="busy() || !cancelReason" (click)="cancel()">Cancel order</button>
+          }
+        </div>
+      </div>
+    }
+  } @else {
+    <tre-error-banner [error]="error()" />
+    @if (!error()) { <p class="tre-muted">Loading…</p> }
+  }
+</section>

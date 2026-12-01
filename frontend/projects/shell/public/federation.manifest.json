@@ -1,0 +1,7 @@
+{
+  "pos-app": "/remotes/pos-app/remoteEntry.json",
+  "admin-app": "/remotes/admin-app/remoteEntry.json",
+  "masters-app": "/remotes/masters-app/remoteEntry.json",
+  "purchase-app": "/remotes/purchase-app/remoteEntry.json",
+  "inventory-app": "/remotes/inventory-app/remoteEntry.json"
+}

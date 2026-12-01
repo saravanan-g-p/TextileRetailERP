@@ -1,0 +1,4 @@
+.block { margin-bottom: var(--tre-space-4); }
+.bottom { align-items: end; }
+.grow { flex: 1; }
+.pager { padding: var(--tre-space-3); justify-content: flex-end; }

@@ -1,0 +1,70 @@
+<section class="tre-page">
+  <tre-page-header title="Stock" subtitle="On hand, reserved and available by location and zone" />
+  <tre-error-banner [error]="error()" />
+
+  <div class="tre-card tre-stack block">
+    <div class="tre-row">
+      <div class="tre-field"><label for="vw">Show</label>
+        <select id="vw" class="tre-select" name="vw" [(ngModel)]="view" (ngModelChange)="load(0)">
+          <option value="balances">Quantities</option><option value="value">Value at average cost</option>
+        </select></div>
+      <div class="tre-field"><label for="loc">Location</label>
+        <select id="loc" class="tre-select" name="loc" [(ngModel)]="locationId" (ngModelChange)="load(0)">
+          <option [ngValue]="null">All my locations</option>
+          @for (l of locations.all(); track l.id) { <option [ngValue]="l.id">{{ l.code }} · {{ l.name }}</option> }
+        </select></div>
+      @if (view === 'balances') {
+        <div class="tre-field"><label for="zn">Zone</label>
+          <select id="zn" class="tre-select" name="zn" [(ngModel)]="zone" (ngModelChange)="load(0)">
+            <option value="">All zones</option>
+            @for (z of zones; track z) { <option [value]="z">{{ z.replace('_', ' ').toLowerCase() }}</option> }
+          </select></div>
+        <label class="tre-row zero"><input type="checkbox" name="iz" [(ngModel)]="includeZero" (ngModelChange)="load(0)"> Include zero balances</label>
+      }
+    </div>
+    @if (view === 'balances') {
+      <div class="tre-row">
+        <tre-item-picker label="Only this item" (picked)="pick($event)" />
+        @if (item(); as it) { <span class="tre-badge tre-badge--pending">{{ it.skuCode }}</span> <button type="button" class="tre-btn tre-btn--sm tre-btn--ghost" (click)="clearItem()">All items</button> }
+      </div>
+    }
+  </div>
+
+  <div class="tre-card tre-card--flush">
+    @if (view === 'balances') {
+      <table class="tre-table">
+        <thead><tr><th scope="col">SKU</th><th scope="col">Item</th><th scope="col">Location</th><th scope="col">Zone</th><th scope="col" class="tre-num">On hand</th><th scope="col" class="tre-num">Reserved</th><th scope="col" class="tre-num">Available</th><th scope="col">Updated</th></tr></thead>
+        <tbody>
+          @for (b of balances()?.content ?? []; track b.variantId + '-' + b.locationId + '-' + b.zone) {
+            <tr><td class="tre-mono">{{ b.skuCode }}</td><td>{{ name(b.variantId) }}</td><td>{{ locations.label(b.locationId) }}</td><td>{{ b.zone.replace('_', ' ').toLowerCase() }}</td>
+              <td class="tre-num">{{ b.onHandQty | qty }} {{ b.stockUomCode }}</td><td class="tre-num">{{ b.reservedQty | qty }}</td>
+              <td class="tre-num"><strong>{{ b.availableQty | qty }}</strong></td><td class="tre-subtle">{{ b.updatedAt | treDateTime }}</td></tr>
+          } @empty {
+            <tr><td colspan="8" class="tre-muted">No stock matches.</td></tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <table class="tre-table">
+        <thead><tr><th scope="col">SKU</th><th scope="col">Item</th><th scope="col">Location</th><th scope="col">Zone</th><th scope="col" class="tre-num">On hand</th><th scope="col" class="tre-num">Average cost</th><th scope="col" class="tre-num">Value</th></tr></thead>
+        <tbody>
+          @for (v of valuation()?.content ?? []; track v.variantId + '-' + v.locationId + '-' + v.zone) {
+            <tr><td class="tre-mono">{{ v.skuCode }}</td><td>{{ name(v.variantId) }}</td><td>{{ locations.label(v.locationId) }}</td><td>{{ v.zone.replace('_', ' ').toLowerCase() }}</td>
+              <td class="tre-num">{{ v.onHandQty | qty }}</td><td class="tre-num">{{ v.avgUnitCost | inr }}</td><td class="tre-num">{{ v.value | inr }}</td></tr>
+          } @empty {
+            <tr><td colspan="7" class="tre-muted">No stock to value.</td></tr>
+          }
+        </tbody>
+      </table>
+    }
+    @if (view === 'balances' ? balances() : valuation(); as pg) {
+      @if (pg.totalPages > 1) {
+        <div class="tre-row pager">
+          <button type="button" class="tre-btn tre-btn--sm" [disabled]="pg.page === 0" (click)="load(pg.page - 1)">Previous</button>
+          <span class="tre-muted">Page {{ pg.page + 1 }} of {{ pg.totalPages }}</span>
+          <button type="button" class="tre-btn tre-btn--sm" [disabled]="pg.page + 1 >= pg.totalPages" (click)="load(pg.page + 1)">Next</button>
+        </div>
+      }
+    }
+  </div>
+</section>

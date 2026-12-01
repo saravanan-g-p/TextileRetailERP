@@ -1,0 +1,2 @@
+com.tre.commons.TreCommonsAutoConfiguration
+com.tre.commons.security.ResourceServerSecurityConfiguration

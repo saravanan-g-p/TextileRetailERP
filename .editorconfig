@@ -1,0 +1,23 @@
+# Shared editor settings, see https://editorconfig.org (frontend/.editorconfig adds the TypeScript rules)
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{ts,js,mjs,json,html,css,scss,yml,yaml,xml}]
+indent_size = 2
+
+[pom.xml]
+indent_size = 4
+
+[*.{ps1,cmd,bat}]
+end_of_line = crlf
+
+[*.md]
+max_line_length = off
+trim_trailing_whitespace = false

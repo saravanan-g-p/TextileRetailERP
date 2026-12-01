@@ -1,0 +1,19 @@
+<section class="tre-page">
+  <div class="hero">
+    <h1>{{ greeting() }}, {{ session.user()?.displayName }}</h1>
+    <p class="tre-muted">Working at {{ locations.label(session.currentLocationId()) || 'no location selected' }}</p>
+  </div>
+  @if (areas().length) {
+    <div class="tiles">
+      @for (a of areas(); track a.key) {
+        <a class="tile tre-card" [routerLink]="a.first">
+          <span class="tile-mark" aria-hidden="true">{{ a.label[0] }}</span>
+          <span class="tile-title">{{ a.label }}</span>
+          <span class="tre-muted">{{ a.description }}</span>
+        </a>
+      }
+    </div>
+  } @else {
+    <div class="tre-alert tre-alert--info">Your account has no roles yet. Ask an administrator to assign one.</div>
+  }
+</section>

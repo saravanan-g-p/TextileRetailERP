@@ -1,0 +1,106 @@
+<section class="tre-page">
+  <tre-page-header title="Vendors" subtitle="Suppliers of fabric and garments">
+    <button *treIfPermission="'VENDOR_MANAGE'" type="button" class="tre-btn tre-btn--primary" (click)="creating.set(!creating())">New vendor</button>
+  </tre-page-header>
+  <tre-error-banner [error]="error()" />
+
+  @if (creating()) {
+    <form class="tre-card tre-stack block" [formGroup]="form" (ngSubmit)="create()">
+      <div class="tre-card__title">New vendor</div>
+      <div class="tre-grid-3">
+        <div class="tre-field"><label for="vc">Code</label><input id="vc" class="tre-input tre-mono" formControlName="code"></div>
+        <div class="tre-field"><label for="vl">Legal name</label><input id="vl" class="tre-input" formControlName="legalName"></div>
+        <div class="tre-field"><label for="vt">Trade name</label><input id="vt" class="tre-input" formControlName="tradeName"></div>
+        <div class="tre-field"><label for="vg">GST treatment</label>
+          <select id="vg" class="tre-select" formControlName="gstTreatment">
+            <option value="REGISTERED">Registered</option><option value="COMPOSITION">Composition</option><option value="UNREGISTERED">Unregistered</option>
+          </select></div>
+        <div class="tre-field"><label for="vgi">GSTIN</label><input id="vgi" class="tre-input tre-mono" formControlName="gstin" maxlength="15" (input)="gstinChanged()">
+          @if (form.controls.gstin.invalid && form.controls.gstin.touched) { <span class="tre-error-text">Not a valid GSTIN.</span> }</div>
+        <div class="tre-field"><label for="vp">PAN</label><input id="vp" class="tre-input tre-mono" formControlName="pan" maxlength="10"></div>
+        <div class="tre-field"><label for="va1">Address</label><input id="va1" class="tre-input" formControlName="addressLine1"></div>
+        <div class="tre-field"><label for="va2">Address line 2</label><input id="va2" class="tre-input" formControlName="addressLine2"></div>
+        <div class="tre-field"><label for="vci">City</label><input id="vci" class="tre-input" formControlName="city"></div>
+        <div class="tre-field"><label for="vpin">PIN code</label><input id="vpin" class="tre-input" formControlName="pincode" inputmode="numeric" maxlength="6"></div>
+        <div class="tre-field"><label for="vs">State code</label><input id="vs" class="tre-input" formControlName="stateCode" inputmode="numeric" maxlength="2">
+          <span class="tre-hint">two digits, e.g. 33 for Tamil Nadu</span></div>
+        <div class="tre-field"><label for="vcd">Credit days</label><input id="vcd" class="tre-input" type="number" min="0" max="365" formControlName="creditDays"></div>
+        <div class="tre-field"><label for="vph">Phone</label><input id="vph" class="tre-input" formControlName="phone"></div>
+        <div class="tre-field"><label for="ve">Email</label><input id="ve" class="tre-input" type="email" formControlName="email"></div>
+        <label class="tre-row check"><input type="checkbox" formControlName="pricesTaxInclusive"> Quotes prices including GST</label>
+        <div class="tre-field"><label for="vcn">Contact person</label><input id="vcn" class="tre-input" formControlName="contactName"></div>
+        <div class="tre-field"><label for="vcp">Contact phone</label><input id="vcp" class="tre-input" formControlName="contactPhone"></div>
+      </div>
+      <div class="tre-row">
+        <button type="submit" class="tre-btn tre-btn--primary" [disabled]="busy()">Create vendor</button>
+        <button type="button" class="tre-btn" (click)="creating.set(false)">Cancel</button>
+      </div>
+    </form>
+  }
+
+  <form class="tre-row filters" (ngSubmit)="load(0)">
+    <input class="tre-input" name="q" [(ngModel)]="q" placeholder="Code, name or GSTIN" aria-label="Search vendors">
+    <select class="tre-select" name="st" [(ngModel)]="status" aria-label="Status">
+      <option value="">Any status</option><option value="ACTIVE">Active</option><option value="BLOCKED">Blocked</option><option value="INACTIVE">Inactive</option>
+    </select>
+    <button type="submit" class="tre-btn">Search</button>
+  </form>
+
+  <div class="split">
+    <div class="tre-card tre-card--flush">
+      <table class="tre-table">
+        <thead><tr><th scope="col">Vendor</th><th scope="col">GSTIN</th><th scope="col">City</th><th scope="col" class="tre-num">Credit days</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          @for (v of page()?.content ?? []; track v.id) {
+            <tr class="is-clickable" [class.is-selected]="detail()?.vendor?.id === v.id" tabindex="0" (click)="open(v)" (keydown.enter)="open(v)">
+              <td><div>{{ v.legalName }}</div><div class="tre-subtle tre-mono">{{ v.code }}</div></td>
+              <td class="tre-mono">{{ v.gstin ?? v.gstTreatment.toLowerCase() }}</td><td>{{ v.city }}</td>
+              <td class="tre-num">{{ v.creditDays }}</td><td><tre-status-badge [status]="v.status" /></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="tre-muted">No vendors match.</td></tr>
+          }
+        </tbody>
+      </table>
+      @if ((page()?.totalPages ?? 0) > 1) {
+        <div class="tre-row pager">
+          <button type="button" class="tre-btn tre-btn--sm" [disabled]="page()!.page === 0" (click)="load(page()!.page - 1)">Previous</button>
+          <span class="tre-muted">Page {{ page()!.page + 1 }} of {{ page()!.totalPages }}</span>
+          <button type="button" class="tre-btn tre-btn--sm" [disabled]="page()!.page + 1 >= page()!.totalPages" (click)="load(page()!.page + 1)">Next</button>
+        </div>
+      }
+    </div>
+
+    @if (detail(); as d) {
+      <aside class="tre-card tre-stack">
+        <div class="tre-row"><div class="tre-card__title">{{ d.vendor.legalName }}</div><span class="tre-spacer"></span><tre-status-badge [status]="d.vendor.status" /></div>
+        <dl class="tre-kv">
+          <div><dt>Code</dt><dd class="tre-mono">{{ d.vendor.code }}</dd></div>
+          <div><dt>GST</dt><dd>{{ d.vendor.gstTreatment.toLowerCase() }} <span class="tre-mono">{{ d.vendor.gstin }}</span></dd></div>
+          <div><dt>PAN</dt><dd class="tre-mono">{{ d.vendor.pan ?? '—' }}</dd></div>
+          <div><dt>Address</dt><dd>{{ d.vendor.addressLine1 }}{{ d.vendor.addressLine2 ? ', ' + d.vendor.addressLine2 : '' }}, {{ d.vendor.city }} {{ d.vendor.pincode }}</dd></div>
+          <div><dt>Phone</dt><dd>{{ d.vendor.phone ?? '—' }}</dd></div>
+          <div><dt>Prices</dt><dd>{{ d.vendor.pricesTaxInclusive ? 'include GST' : 'exclude GST' }}, {{ d.vendor.creditDays }} days credit</dd></div>
+        </dl>
+        @if (d.contacts.length) {
+          <div class="tre-card__title">Contacts</div>
+          @for (c of d.contacts; track c.id) { <div>{{ c.name }} <span class="tre-subtle">{{ c.designation }} {{ c.phone }} {{ c.email }}</span></div> }
+        }
+        <div class="tre-card__title">Bank accounts</div>
+        @for (b of d.bankAccounts; track b.id) {
+          <div class="bank"><div>{{ b.bankName }} <span class="tre-mono">{{ b.maskedNumber }}</span> <span class="tre-subtle">{{ b.ifsc }}</span></div>
+            <div class="tre-subtle">{{ b.accountHolder }} · {{ b.verifiedAt ? 'verified ' + (b.verifiedAt | treDateTime) : 'not verified' }}{{ b.active ? '' : ' · inactive' }}</div></div>
+        } @empty { <div class="tre-muted">None recorded.</div> }
+
+        <ng-container *treIfPermission="'VENDOR_MANAGE'">
+          <div class="tre-field"><label for="sr">Reason for status change</label><input id="sr" class="tre-input" name="sr" [(ngModel)]="statusReason" maxlength="300"></div>
+          <div class="tre-row">
+            @if (d.vendor.status !== 'BLOCKED') { <button type="button" class="tre-btn tre-btn--danger tre-btn--sm" [disabled]="!statusReason.trim()" (click)="changeStatus('BLOCKED')">Block vendor</button> }
+            @if (d.vendor.status !== 'ACTIVE') { <button type="button" class="tre-btn tre-btn--sm" [disabled]="!statusReason.trim()" (click)="changeStatus('ACTIVE')">Activate</button> }
+          </div>
+          <span class="tre-hint">A blocked vendor cannot receive new purchase orders.</span>
+        </ng-container>
+      </aside>
+    }
+  </div>
+</section>
